@@ -28,7 +28,10 @@ struct PanelView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            GlassCircle(symbol: "rectangle.and.hand.point.up.left", size: 38)
+            Image(nsImage: NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 42, height: 42)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Rebord").font(.system(size: 17, weight: .bold, design: .rounded))
                 Text(status)
@@ -57,9 +60,10 @@ struct PanelView: View {
                 permissionCard
             }
             Card {
-                HStack(spacing: 40) {
+                HStack(spacing: 22) {
                     controlSlider(.volume)
                     controlSlider(.brightness)
+                    controlSlider(.keyboard)
                 }
                 .frame(maxWidth: .infinity)
             }

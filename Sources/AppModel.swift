@@ -3,11 +3,17 @@ import ApplicationServices
 import Combine
 import ServiceManagement
 
-/// Les deux niveaux réglables.
+/// Les niveaux réglables.
 enum LevelKind {
-    case volume, brightness
+    case volume, brightness, keyboard
 
-    var title: String { self == .volume ? "Volume" : "Luminosité" }
+    var title: String {
+        switch self {
+        case .volume: return "Volume"
+        case .brightness: return "Luminosité"
+        case .keyboard: return "Clavier"
+        }
+    }
 
     /// Symbole système (SF Symbols) qui correspond au niveau.
     func symbol(for level: Double?) -> String {
@@ -20,6 +26,8 @@ enum LevelKind {
             return "speaker.wave.3.fill"
         case .brightness:
             return level < 0.5 ? "sun.min.fill" : "sun.max.fill"
+        case .keyboard:
+            return "keyboard"
         }
     }
 }
@@ -59,6 +67,7 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var volume: Double? = nil
     @Published private(set) var brightness: Double? = nil
+    @Published private(set) var keyboard: Double? = nil
     @Published private(set) var openAtLogin = false
     /// Accès Accessibilité accordé (nécessaire pour la vidéo seulement).
     @Published private(set) var canPressKeys = false
@@ -82,7 +91,11 @@ final class AppModel: ObservableObject {
     }
 
     func level(_ kind: LevelKind) -> Double? {
-        kind == .volume ? volume : brightness
+        switch kind {
+        case .volume: return volume
+        case .brightness: return brightness
+        case .keyboard: return keyboard
+        }
     }
 
     /// Met à jour l'affichage, sans toucher au Mac.
@@ -90,12 +103,18 @@ final class AppModel: ObservableObject {
         switch kind {
         case .volume: volume = value
         case .brightness: brightness = value
+        case .keyboard: keyboard = value
         }
     }
 
-    /// Change le volume ou la luminosité du Mac.
+    /// Change le volume, la luminosité de l'écran ou celle du clavier.
     func setLevel(_ kind: LevelKind, to value: Double) {
-        let ok = kind == .volume ? Volume.set(Float(value)) : Brightness.set(Float(value))
+        let ok: Bool
+        switch kind {
+        case .volume: ok = Volume.set(Float(value))
+        case .brightness: ok = Brightness.set(Float(value))
+        case .keyboard: ok = KeyboardLight.set(Float(value))
+        }
         if ok { record(kind, value) }
     }
 
@@ -103,6 +122,7 @@ final class AppModel: ObservableObject {
     func refresh() {
         volume = Volume.get().map { Double($0) }
         brightness = Brightness.get().map { Double($0) }
+        keyboard = KeyboardLight.get().map { Double($0) }
         openAtLogin = SMAppService.mainApp.status == .enabled
         canPressKeys = AXIsProcessTrusted()
     }

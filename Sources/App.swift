@@ -60,7 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         testStep += 1
         let sample = VideoPosition(current: 65, duration: 600)
         switch testStep {
-        case 1: hud.show(.level(.volume, 0.6), at: .topRight); togglePanel()
+        case 1:
+            _ = KeyboardLight.get()
+            print("SONDE clavier : " + KeyboardLight.describe())
+            hud.show(.level(.volume, 0.6), at: .topRight); togglePanel()
         case 2: hud.show(.video(jumps: -2, position: sample), at: .top)
         case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
         case 4: hud.show(.needsPermission, at: .topRight)

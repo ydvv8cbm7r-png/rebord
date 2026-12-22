@@ -20,12 +20,20 @@ jobs:
             echo "::error::$(awk '/\.swift:[0-9]+:[0-9]+: error:/ && n++ < 40 { printf "%s%%0A", $0 }' build.log)"
             exit 1
           }
+      - name: Icônes lisibles par macOS
+        run: |
+          for icon in Resources/*.icns; do
+            iconutil --convert iconset "$icon" --output "$RUNNER_TEMP/$(basename "$icon" .icns).iconset"
+          done
+          test -f build/Rebord.app/Contents/Resources/AppIcon.icns
       - name: Tests du geste
+        timeout-minutes: 4
         run: bash test.sh
       - name: Essai automatique
         shell: bash
         run: |
-          REBORD_SELFTEST=1 build/Rebord.app/Contents/MacOS/Rebord & pid=$!
+          REBORD_SELFTEST=1 build/Rebord.app/Contents/MacOS/Rebord > essai.log & pid=$!
           for _ in $(seq 1 40); do kill -0 $pid 2>/dev/null || break; sleep 0.5; done
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "::error::L'essai ne s'est pas terminé"; exit 1; fi
           wait $pid || { echo "::error::L'application a planté pendant l'essai"; exit 1; }
+          echo "::notice::$(grep SONDE essai.log)"

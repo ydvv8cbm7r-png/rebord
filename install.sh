@@ -22,6 +22,7 @@ rm -rf "$DEST/Rebord.app"
 # vaut plus. On l'efface (Rebord uniquement) pour pouvoir la redonner proprement.
 tccutil reset Accessibility local.rebord.app >/dev/null 2>&1 || true
 cp -R build/Rebord.app "$DEST/"
+touch "$DEST/Rebord.app"  # pour que le Finder relise l'icône
 open "$DEST/Rebord.app"
 echo "Installé dans $DEST. L'icône est dans la barre des menus."
 echo "Pour la vidéo : ouvre le panneau puis clique sur « Autoriser… »."

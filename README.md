@@ -8,7 +8,7 @@ Mini-app pour la barre des menus du MacBook :
 
 Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple, apparaît à l'écran.
 
-Un clic sur l'icône déroule le panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume et de luminosité. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
+Un clic sur l'icône déroule le panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité de l'écran et de **luminosité du clavier**. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
 
 ## Vidéo
 
@@ -35,15 +35,17 @@ Décoche « Ouvrir au démarrage », quitte Rebord depuis son panneau, mets `Reb
 
 ## Vie privée
 
-Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. Le son et la luminosité ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé. Seuls les réglages sont enregistrés.
+Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé. Seuls les réglages sont enregistrés.
 
 ## Limites
 
 - Trackpad intégré uniquement : ni Magic Trackpad, ni Magic Mouse.
-- La lecture du trackpad et la luminosité passent par des frameworks privés d'Apple (`MultitouchSupport`, `DisplayServices`). Une mise à jour de macOS peut les casser.
+- La lecture du trackpad et les luminosités passent par des frameworks privés d'Apple (`MultitouchSupport`, `DisplayServices`, `CoreBrightness`). Une mise à jour de macOS peut les casser.
+- Si le clavier ne réagit pas en plein jour, c'est la luminosité automatique du clavier : elle se coupe dans Réglages Système > Clavier.
 - Certaines sorties audio, souvent en HDMI, n'ont pas de volume réglable : l'app affiche « indisponible ».
 
 ## Modifier
 
 - Seuils du geste : en haut de `Sources/Gesture.swift`.
 - Tests du geste : `bash test.sh`.
+- Icône : dessin source dans `Resources/icon.svg`.
