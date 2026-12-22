@@ -4,8 +4,20 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: bash test.sh
-      - run: bash build.sh
+      - name: Compilation
+        shell: bash
+        run: |
+          bash build.sh 2>&1 | tee build.log || {
+            grep 'error:' build.log | head -n 10 | sed 's/^/::error::/'
+            exit 1
+          }
+      - name: Tests du geste
+        run: bash test.sh

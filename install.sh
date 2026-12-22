@@ -15,6 +15,8 @@ bash build.sh
 DEST=/Applications
 if [ ! -w "$DEST" ]; then DEST="$HOME/Applications"; mkdir -p "$DEST"; fi
 pkill -x Rebord 2>/dev/null || true
+# Attend la fermeture de l'ancienne version avant d'ouvrir la nouvelle.
+for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Rebord >/dev/null || break; sleep 0.3; done
 rm -rf "$DEST/Rebord.app"
 cp -R build/Rebord.app "$DEST/"
 open "$DEST/Rebord.app"

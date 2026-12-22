@@ -11,7 +11,7 @@ struct Finger {
 /// Reconnaît un glissement vertical à un doigt qui COMMENCE sur un bord.
 /// Aucune dépendance à macOS : ce fichier est testé seul.
 struct EdgeGesture {
-    static let edgeWidth: Float = 0.05     // le doigt doit se poser dans ces 5 %
+    var edgeWidth: Float = 0.05            // le doigt doit se poser dans cette bande (réglable)
     static let maxDrift: Float = 0.15      // au-delà, ce n'est plus le bord
     static let startDistance: Float = 0.03 // évite les déclenchements par simple contact
 
@@ -37,9 +37,9 @@ struct EdgeGesture {
 
         switch state {
         case .idle:
-            if f.x <= Self.edgeWidth {
+            if f.x <= edgeWidth {
                 state = .armed(edge: .left, id: f.id, startY: f.y)
-            } else if f.x >= 1 - Self.edgeWidth {
+            } else if f.x >= 1 - edgeWidth {
                 state = .armed(edge: .right, id: f.id, startY: f.y)
             } else {
                 state = .ignored

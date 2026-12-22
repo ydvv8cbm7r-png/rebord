@@ -1,37 +1,31 @@
 import AppKit
-import ServiceManagement
+import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    /// Une course complète du trackpad change le niveau de 125 %.
-    private let sensitivity: Float = 1.25
-
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let trackpad = Trackpad()
-    private let defaults = UserDefaults.standard
+    private lazy var model = AppModel()
+    private lazy var hud = HUD()
+    private lazy var popover = NSPopover()
     private var item: NSStatusItem!
     private var gesture = EdgeGesture()
     private var level: Float?          // niveau suivi pendant le glissement
     private var pointer: CGPoint?      // position du curseur à maintenir
-    private var trackpadFound = false
     private var hideLabel: DispatchWorkItem?
-
-    private var enabled: Bool {
-        get { !defaults.bool(forKey: "disabled") }
-        set { defaults.set(!newValue, forKey: "disabled") }
-    }
-    private var swapped: Bool {
-        get { defaults.bool(forKey: "swapped") }
-        set { defaults.set(newValue, forKey: "swapped") }
-    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.and.hand.point.up.left",
                                      accessibilityDescription: "Rebord")
         item.button?.imagePosition = .imageLeading
-        let menu = NSMenu()
-        menu.delegate = self
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(togglePanel)
 
+        let content = NSHostingController(rootView: PanelView(model: model))
+        content.sizingOptions = .preferredContentSize
+        popover.contentViewController = content
+        popover.behavior = .transient // se ferme quand on clique ailleurs
+
+        model.redetect = { [weak self] in self?.restartTrackpad() }
         Trackpad.onFrame = { [weak self] fingers in self?.handle(fingers) }
         restartTrackpad()
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -41,16 +35,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { trackpad.stop() }
 
+    @objc private func togglePanel() {
+        if popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        guard let button = item.button else { return }
+        model.refresh()
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
     @objc private func restartTrackpad() {
         gesture.reset()
         endSlide()
-        trackpadFound = trackpad.start()
+        model.trackpadFound = trackpad.start()
     }
 
     // MARK: Glissement
 
     private func handle(_ fingers: [Finger]) {
-        guard enabled else { return }
+        guard model.enabled else {
+            gesture.reset()
+            endSlide()
+            return
+        }
+        gesture.edgeWidth = Float(model.edgeWidth)
         let update = gesture.update(fingers)
         guard gesture.isSliding else { endSlide(); return }
 
@@ -59,15 +70,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let pointer = pointer { CGWarpMouseCursorPosition(pointer) }
 
         guard let move = update else { return }
-        let isVolume = (move.edge == .right) != swapped
-        if level == nil { level = isVolume ? Volume.get() : Brightness.get() }
-        guard let current = level else { show("indisponible"); return }
+        let kind: LevelKind = (move.edge == .right) != model.swapped ? .volume : .brightness
+        if level == nil { level = kind == .volume ? Volume.get() : Brightness.get() }
+        guard let current = level else { show(kind, nil); return }
 
-        let next = min(1, max(0, current + move.delta * sensitivity))
+        let next = min(1, max(0, current + move.delta * Float(model.sensitivity)))
         level = next
-        let ok = next == current || (isVolume ? Volume.set(next) : Brightness.set(next))
-        show(ok ? "\(isVolume ? "Volume" : "Luminosité") \(Int((next * 100).rounded())) %"
-                : "indisponible")
+        let ok = next == current || (kind == .volume ? Volume.set(next) : Brightness.set(next))
+        let value: Double? = ok ? Double(next) : nil
+        model.record(kind, value)
+        show(kind, value)
     }
 
     private func endSlide() {
@@ -75,58 +87,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pointer = nil
     }
 
-    private func show(_ text: String) {
-        item.button?.title = " " + text
+    private func show(_ kind: LevelKind, _ value: Double?) {
+        if model.showHUD {
+            hud.show(kind, level: value, atTop: model.hudAtTop)
+            return
+        }
+        // Sans affichage à l'écran, le niveau apparaît à côté de l'icône.
+        item.button?.title = " \(kind.title) \(value.map(percent) ?? "indisponible")"
         hideLabel?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.item.button?.title = "" }
         hideLabel = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
-    }
-
-    // MARK: Menu
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        if !trackpadFound {
-            menu.addItem(withTitle: "Aucun trackpad intégré détecté", action: nil, keyEquivalent: "")
-            menu.addItem(.separator())
-        }
-        add("Activé", #selector(toggleEnabled), on: enabled, to: menu)
-        add("Inverser les côtés", #selector(toggleSwap), on: swapped, to: menu)
-        add("Ouvrir au démarrage", #selector(toggleLogin),
-            on: SMAppService.mainApp.status == .enabled, to: menu)
-        menu.addItem(.separator())
-        add("Redétecter le trackpad", #selector(restartTrackpad), on: false, to: menu)
-        menu.addItem(withTitle: "Quitter Rebord",
-                     action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-    }
-
-    private func add(_ title: String, _ action: Selector, on: Bool, to menu: NSMenu) {
-        let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        entry.target = self
-        entry.state = on ? .on : .off
-        menu.addItem(entry)
-    }
-
-    @objc private func toggleEnabled() {
-        enabled.toggle()
-        gesture.reset()
-        endSlide()
-    }
-
-    @objc private func toggleSwap() { swapped.toggle() }
-
-    @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            let alert = NSAlert(error: error)
-            alert.runModal()
-        }
     }
 }
 

@@ -2,8 +2,9 @@
 func f(_ x: Float, _ y: Float, id: Int32 = 1) -> [Finger] { [Finger(id: id, x: x, y: y)] }
 
 /// Joue une suite d'images et renvoie le déplacement total et le bord.
-func play(_ frames: [[Finger]]) -> (Float, Edge?) {
+func play(_ frames: [[Finger]], width: Float = 0.05) -> (Float, Edge?) {
     var g = EdgeGesture(), total: Float = 0, edge: Edge?
+    g.edgeWidth = width
     for frame in frames { if let m = g.update(frame) { total += m.delta; edge = m.edge } }
     return (total, edge)
 }
@@ -25,4 +26,7 @@ check("deux doigts ignorés",
 check("sortie du bord annule", play([f(0.98, 0.2), f(0.5, 0.4), f(0.98, 0.6)]).1 == nil)
 check("nouveau geste après lever",
       play([f(0.5, 0.5), [], f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.4)]).1 == .right)
+let inside = [f(0.92, 0.2), f(0.92, 0.3), f(0.92, 0.4)]
+check("bord étroit : départ à 8 % ignoré", play(inside).1 == nil)
+check("bord élargi : départ à 8 % accepté", play(inside, width: 0.1).1 == .right)
 if failures > 0 { fatalError("\(failures) test(s) en échec") }

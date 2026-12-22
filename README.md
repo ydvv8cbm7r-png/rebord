@@ -5,7 +5,19 @@ Mini-app pour la barre des menus du MacBook :
 - glisser un doigt sur le **bord droit** du trackpad règle le **volume** ;
 - glisser un doigt sur le **bord gauche** règle la **luminosité** de l'écran intégré.
 
-Le niveau s'affiche à côté de l'icône. Le menu permet de désactiver l'app, d'inverser les côtés et de l'ouvrir au démarrage.
+Pendant le glissement, le niveau s'affiche à l'écran.
+
+Un clic sur l'icône déroule le panneau :
+
+- curseurs du volume et de la luminosité ;
+- activer ou désactiver, inverser les côtés ;
+- sensibilité et largeur du bord ;
+- affichage à l'écran : oui ou non, en haut ou en bas ;
+- ouvrir au démarrage.
+
+## Mettre à jour
+
+    git -C ~/rebord pull && bash ~/rebord/install.sh
 
 ## Installer
 
@@ -15,11 +27,11 @@ L'app est compilée sur ton Mac.
 
 ## Désinstaller
 
-Décoche « Ouvrir au démarrage », quitte Rebord depuis son menu, puis mets `Rebord.app` à la corbeille.
+Décoche « Ouvrir au démarrage », quitte Rebord depuis son panneau, puis mets `Rebord.app` à la corbeille.
 
 ## Vie privée
 
-Le code ne contient aucun appel réseau, aucune mesure d'audience et aucune mise à jour automatique. Il ne demande pas l'accès Accessibilité. Seules les préférences du menu sont enregistrées.
+Le code ne contient aucun appel réseau, aucune mesure d'audience et aucune mise à jour automatique. Il ne demande pas l'accès Accessibilité. Seuls les réglages du panneau sont enregistrés.
 
 ## Limites
 
@@ -29,6 +41,6 @@ Le code ne contient aucun appel réseau, aucune mesure d'audience et aucune mise
 
 ## Régler
 
-- Largeur du bord et seuil de départ : en haut de `Sources/Gesture.swift`.
-- Sensibilité : `sensitivity` dans `Sources/main.swift`.
+- Sensibilité et largeur du bord : dans le panneau.
+- Seuil de départ : en haut de `Sources/Gesture.swift`.
 - Tests du geste : `bash test.sh`.

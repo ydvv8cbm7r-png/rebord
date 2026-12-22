@@ -1,0 +1,97 @@
+import AppKit
+import Combine
+import ServiceManagement
+
+/// Les deux niveaux réglables.
+enum LevelKind {
+    case volume, brightness
+
+    var title: String { self == .volume ? "Volume" : "Luminosité" }
+
+    /// Symbole système (SF Symbols) qui correspond au niveau.
+    func symbol(for level: Double?) -> String {
+        let level = level ?? 0.5
+        switch self {
+        case .volume:
+            if level <= 0 { return "speaker.slash.fill" }
+            if level < 0.34 { return "speaker.wave.1.fill" }
+            if level < 0.67 { return "speaker.wave.2.fill" }
+            return "speaker.wave.3.fill"
+        case .brightness:
+            return level < 0.5 ? "sun.min.fill" : "sun.max.fill"
+        }
+    }
+}
+
+/// 0.42 devient « 42 % ».
+func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
+
+/// Réglages de l'app et niveaux affichés dans le panneau.
+/// Chaque réglage est enregistré dès qu'il change.
+@MainActor
+final class AppModel: ObservableObject {
+    private let defaults = UserDefaults.standard
+
+    // Les clés « disabled » et « swapped » viennent de la version 0.1.
+    @Published var enabled = true { didSet { defaults.set(!enabled, forKey: "disabled") } }
+    @Published var swapped = false { didSet { defaults.set(swapped, forKey: "swapped") } }
+    /// Variation du niveau pour une course complète du trackpad (1.25 = 125 %).
+    @Published var sensitivity = 1.25 { didSet { defaults.set(sensitivity, forKey: "sensitivity") } }
+    /// Largeur de la zone de départ, en part de la largeur du trackpad.
+    @Published var edgeWidth = 0.05 { didSet { defaults.set(edgeWidth, forKey: "edgeWidth") } }
+    @Published var showHUD = true { didSet { defaults.set(!showHUD, forKey: "hideHUD") } }
+    @Published var hudAtTop = false { didSet { defaults.set(hudAtTop, forKey: "hudAtTop") } }
+
+    @Published private(set) var volume: Double? = nil
+    @Published private(set) var brightness: Double? = nil
+    @Published private(set) var openAtLogin = false
+    @Published var trackpadFound = false
+
+    /// Fourni par l'application.
+    var redetect: () -> Void = {}
+
+    init() {
+        enabled = !defaults.bool(forKey: "disabled")
+        swapped = defaults.bool(forKey: "swapped")
+        sensitivity = defaults.object(forKey: "sensitivity") as? Double ?? 1.25
+        edgeWidth = defaults.object(forKey: "edgeWidth") as? Double ?? 0.05
+        showHUD = !defaults.bool(forKey: "hideHUD")
+        hudAtTop = defaults.bool(forKey: "hudAtTop")
+    }
+
+    func level(_ kind: LevelKind) -> Double? {
+        kind == .volume ? volume : brightness
+    }
+
+    /// Met à jour l'affichage, sans toucher au Mac.
+    func record(_ kind: LevelKind, _ value: Double?) {
+        switch kind {
+        case .volume: volume = value
+        case .brightness: brightness = value
+        }
+    }
+
+    /// Change le volume ou la luminosité du Mac.
+    func setLevel(_ kind: LevelKind, to value: Double) {
+        let ok = kind == .volume ? Volume.set(Float(value)) : Brightness.set(Float(value))
+        if ok { record(kind, value) }
+    }
+
+    /// Relit les valeurs actuelles du Mac.
+    func refresh() {
+        volume = Volume.get().map { Double($0) }
+        brightness = Brightness.get().map { Double($0) }
+        openAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func setOpenAtLogin(_ on: Bool) {
+        let service = SMAppService.mainApp
+        do {
+            if on { try service.register() } else { try service.unregister() }
+            if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        } catch {
+            _ = NSAlert(error: error).runModal()
+        }
+        openAtLogin = service.status == .enabled
+    }
+}
