@@ -28,7 +28,7 @@ struct PanelView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            IconTile(symbol: "rectangle.and.hand.point.up.left", color: .indigo, size: 36)
+            GlassCircle(symbol: "rectangle.and.hand.point.up.left", size: 38)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Rebord").font(.system(size: 17, weight: .bold, design: .rounded))
                 Text(status)
@@ -57,8 +57,11 @@ struct PanelView: View {
                 permissionCard
             }
             Card {
-                levelRow(.volume)
-                levelRow(.brightness)
+                HStack(spacing: 40) {
+                    controlSlider(.volume)
+                    controlSlider(.brightness)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
     }
@@ -66,8 +69,8 @@ struct PanelView: View {
     private var permissionCard: some View {
         Card {
             HStack(alignment: .top, spacing: 10) {
-                IconTile(symbol: "lock.shield", color: videoColor, size: 28)
-                Text("Pour la vidéo, autorise Rebord dans Accessibilité. S'il y est déjà activé, retire-le avec « − » puis recommence.")
+                GlassCircle(symbol: "lock.shield", size: 30)
+                Text("Pour avancer dans les vidéos et lire leur position, autorise Rebord dans Accessibilité. S'il y est déjà activé, retire-le avec « − » puis recommence.")
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -80,20 +83,10 @@ struct PanelView: View {
         }
     }
 
-    private func levelRow(_ kind: LevelKind) -> some View {
+    private func controlSlider(_ kind: LevelKind) -> some View {
         let level = model.level(kind)
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(kind.title).font(.system(size: 12, weight: .semibold))
-                Spacer()
-                Text(level.map(percent) ?? "indisponible")
-                    .font(.system(size: 12))
-                    .monospacedDigit()
-                    .foregroundColor(.secondary)
-            }
-            CapsuleSlider(value: level, color: kind.color, symbol: kind.symbol(for: level)) {
-                model.setLevel(kind, to: $0)
-            }
+        return ControlSlider(title: kind.title, value: level, symbol: kind.symbol(for: level)) {
+            model.setLevel(kind, to: $0)
         }
     }
 
@@ -104,19 +97,23 @@ struct PanelView: View {
                               text: "×" + model.sensitivity.formatted(.number.precision(.fractionLength(2))))
                 settingSlider("Largeur des bords", value: $model.edgeWidth, in: 0.02...0.10,
                               text: percent(model.edgeWidth))
-                settingSlider("Vitesse de la vidéo", value: $model.videoSteps, in: 6...30,
+                settingSlider("Vitesse de la vidéo", value: $model.videoSteps, in: 5...25,
                               text: "\(Int(model.videoSteps.rounded())) sauts")
                     .disabled(!model.video)
             }
             Card {
                 switchRow("Vidéo sur le bord du bas", $model.video)
+                switchRow("Position dans la vidéo YouTube", $model.showPosition)
+                    .disabled(!model.video)
                 switchRow("Inverser les côtés", $model.swapped)
                 switchRow("Afficher à l'écran", $model.showHUD)
-                Picker("Position", selection: $model.hudAtTop) {
-                    Text("En haut").tag(true)
-                    Text("En bas").tag(false)
+                Picker("Emplacement", selection: $model.hudPosition) {
+                    Text("Haut droite").tag(HUDPosition.topRight)
+                    Text("Haut").tag(HUDPosition.top)
+                    Text("Bas").tag(HUDPosition.bottom)
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .disabled(!model.showHUD)
                 switchRow("Ouvrir au démarrage", Binding(get: { model.openAtLogin },
                                                          set: { model.setOpenAtLogin($0) }))

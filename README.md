@@ -6,13 +6,15 @@ Mini-app pour la barre des menus du MacBook :
 - **bord gauche** : **luminosité** de l'écran intégré ;
 - **bord du bas**, glisser à droite ou à gauche : **avancer ou reculer** dans une vidéo.
 
-Pendant le glissement, un petit affichage apparaît à l'écran.
+Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple, apparaît à l'écran.
 
 Un clic sur l'icône déroule le panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume et de luminosité. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
 
 ## Vidéo
 
-Rebord appuie sur les flèches ← et → à ta place. Ça marche dans les lecteurs où ces flèches font avancer et reculer (YouTube, Netflix…), quand la vidéo est au premier plan. Le lecteur décide de la durée de chaque saut.
+Rebord appuie sur les flèches ← et → à ta place (10 sauts par balayage complet, réglable). Ça marche dans les lecteurs où ces flèches font avancer et reculer (YouTube, Netflix…), quand la vidéo est au premier plan. Le lecteur décide de la durée de chaque saut.
+
+Sur YouTube, l'affichage montre aussi la position et la durée de la vidéo. Rebord lit pour cela la barre de lecture de la page avec l'autorisation Accessibilité. Dans Chrome et les navigateurs proches, il demande en plus au navigateur de décrire le contenu de ses pages, ce qui peut le ralentir un peu. Ce réglage se coupe dans l'onglet Réglages.
 
 macOS demande pour cela l'autorisation **Accessibilité** : bouton « Autoriser… » dans le panneau. Après chaque mise à jour, il faut la redonner : le script d'installation efface l'ancienne, qui ne vaut plus. Si elle est déjà activée et que rien ne bouge, retire Rebord de la liste avec « − » puis recommence.
 
@@ -33,7 +35,7 @@ Décoche « Ouvrir au démarrage », quitte Rebord depuis son panneau, mets `Reb
 
 ## Vie privée
 
-Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. Le son et la luminosité ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise seulement pour appuyer sur ← et →. Seuls les réglages sont enregistrés.
+Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. Le son et la luminosité ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé. Seuls les réglages sont enregistrés.
 
 ## Limites
 

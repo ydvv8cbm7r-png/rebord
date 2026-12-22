@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private let trackpad = Trackpad()
     private let live = LiveTouch()
+    private let reader = VideoReader()
     private lazy var model = AppModel()
     private lazy var hud = HUD()
     private lazy var popover = NSPopover()
@@ -24,6 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var level: Float?          // niveau suivi pendant le glissement
     private var steps = StepCounter()  // crans de la vidéo
     private var jumps = 0              // sauts faits dans le même sens
+    private var lastJumps = 0          // gardé pour la relecture après le geste
+    private var videoPosition: VideoPosition?  // position connue pendant le glissement
+    private var reading = false
+    private var readAgain = false
+    private var testStep = 0
     private var pointer: CGPoint?      // position du curseur à maintenir
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -46,6 +52,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(restartTrackpad),
             name: NSWorkspace.didWakeNotification, object: nil)
+        if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil { selfTest() }
+    }
+
+    /// Essai automatique lancé par GitHub : affiche chaque écran, puis quitte.
+    @objc private func selfTest() {
+        testStep += 1
+        let sample = VideoPosition(current: 65, duration: 600)
+        switch testStep {
+        case 1: hud.show(.level(.volume, 0.6), at: .topRight); togglePanel()
+        case 2: hud.show(.video(jumps: -2, position: sample), at: .top)
+        case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
+        case 4: hud.show(.needsPermission, at: .topRight)
+        default: NSApp.terminate(nil); return
+        }
+        perform(#selector(selfTest), with: nil, afterDelay: 0.7)
     }
 
     func applicationWillTerminate(_ notification: Notification) { trackpad.stop() }
@@ -104,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Côtés : volume ou luminosité.
     private func adjust(_ edge: TrackpadEdge, _ delta: Float) {
         let kind: LevelKind = (edge == .right) != model.swapped ? .volume : .brightness
+        lastJumps = 0  // une lecture vidéo en retard ne doit pas masquer ce niveau
         if level == nil { level = kind == .volume ? Volume.get() : Brightness.get() }
         guard let current = level else { show(.level(kind, nil)); return }
 
@@ -123,7 +145,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ArrowKeys.press(forward: count > 0, times: abs(count))
         if jumps != 0 && (jumps > 0) != (count > 0) { jumps = 0 }
         jumps += count
-        show(.video(jumps))
+        lastJumps = jumps
+
+        // YouTube saute de 5 s par flèche : l'affichage avance sans attendre la relecture.
+        if var known = videoPosition {
+            known.current = min(known.duration, max(0, known.current + Double(count) * 5))
+            videoPosition = known
+        }
+        show(.video(jumps: jumps, position: videoPosition))
+        if model.showPosition && model.showHUD { schedulePositionRead() }
+    }
+
+    /// Relit la position un instant après les flèches, une lecture à la fois.
+    private func schedulePositionRead() {
+        guard !reading else { readAgain = true; return }
+        reading = true
+        perform(#selector(readPosition), with: nil, afterDelay: 0.2, inModes: [.common])
+    }
+
+    @objc private func readPosition() {
+        reader.read { [weak self] found in self?.positionRead(found) }
+    }
+
+    private func positionRead(_ found: VideoPosition?) {
+        reading = false
+        if let found = found {
+            if jumps != 0 { videoPosition = found }
+            if lastJumps != 0 { show(.video(jumps: lastJumps, position: found)) }
+        }
+        if readAgain {
+            readAgain = false
+            schedulePositionRead()
+        }
     }
 
     private func endSlide() {
@@ -131,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         pointer = nil
         steps = StepCounter()
         jumps = 0
+        videoPosition = nil
     }
 
     /// Reproduit le doigt sur le dessin du panneau, s'il est ouvert.
@@ -142,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func show(_ content: HUDContent) {
         if model.showHUD {
-            hud.show(content, atTop: model.hudAtTop)
+            hud.show(content, at: model.hudPosition)
             return
         }
         // Sans affichage à l'écran, le niveau apparaît à côté de l'icône.

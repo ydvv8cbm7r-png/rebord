@@ -4,81 +4,100 @@ import SwiftUI
 /// Ce que l'affichage à l'écran doit montrer.
 enum HUDContent {
     case level(LevelKind, Double?)
-    case video(Int)          // sauts : positifs = avance, négatifs = recul
+    case video(jumps: Int, position: VideoPosition?)   // sauts < 0 : recul
     case needsPermission
 }
 
+let hudSize = CGSize(width: 300, height: 70)
+
 final class HUDModel: ObservableObject {
-    @Published var content = HUDContent.video(0)
+    @Published var content = HUDContent.needsPermission
 }
 
+/// Affichage à la façon d'Apple : verre, symboles unis et curseur à pastille.
 struct HUDView: View {
     @ObservedObject var model: HUDModel
 
     var body: some View {
-        HStack(spacing: 12) {
-            IconTile(symbol: symbol, color: color, size: 36)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(title).font(.system(size: 13, weight: .semibold))
-                    Spacer()
-                    Text(detail)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .monospacedDigit()
+        content
+            .padding(.horizontal, 18)
+            .frame(width: hudSize.width, height: hudSize.height)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.content {
+        case let .level(kind, value):
+            level(kind, value)
+        case let .video(jumps, position):
+            video(jumps, position)
+        case .needsPermission:
+            permission
+        }
+    }
+
+    private func level(_ kind: LevelKind, _ value: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(kind.title).font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text(value.map(percent) ?? "indisponible")
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundColor(.secondary)
+            }
+            HStack(spacing: 9) {
+                Image(systemName: kind == .volume ? "speaker.fill" : "sun.min.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 16)
+                GlassTrack(value: value ?? 0)
+                Image(systemName: kind == .volume ? "speaker.wave.3.fill" : "sun.max.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 22)
+            }
+        }
+    }
+
+    private func video(_ jumps: Int, _ position: VideoPosition?) -> some View {
+        let forward = jumps >= 0
+        // Sur YouTube (position lue), une flèche vaut 5 secondes.
+        let unit = abs(jumps) > 1 ? "sauts" : "saut"
+        let amount = position == nil ? "\(abs(jumps)) \(unit)" : "\(abs(jumps) * 5) s"
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 7) {
+                Image(systemName: forward ? "goforward" : "gobackward")
+                    .font(.system(size: 14, weight: .semibold))
+                Text(forward ? "Avance" : "Recul")
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text((forward ? "+" : "−") + amount)
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundColor(.secondary)
+            }
+            if let position = position {
+                HStack(spacing: 9) {
+                    Text(clock(position.current))
+                    GlassTrack(value: position.current / position.duration)
+                    Text(clock(position.duration))
                         .foregroundColor(.secondary)
                 }
-                if let value = barValue {
-                    bar(value)
-                }
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            } else {
+                Text(forward ? "La vidéo avance" : "La vidéo recule")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
             }
         }
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func bar(_ value: Double) -> some View {
-        GeometryReader { space in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.15))
-                Capsule().fill(color).frame(width: space.size.width * CGFloat(value))
+    private var permission: some View {
+        HStack(spacing: 12) {
+            GlassCircle(symbol: "lock.shield", size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Vidéo à autoriser").font(.system(size: 13, weight: .semibold))
+                Text("Clique sur l'icône Rebord")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
             }
-        }
-        .frame(height: 6)
-    }
-
-    private var barValue: Double? {
-        if case let .level(_, value) = model.content { return value }
-        return nil
-    }
-
-    private var title: String {
-        switch model.content {
-        case let .level(kind, _): return kind.title
-        case let .video(count): return count < 0 ? "Recul" : "Avance"
-        case .needsPermission: return "Vidéo bloquée"
-        }
-    }
-
-    private var detail: String {
-        switch model.content {
-        case let .level(_, value): return value.map(percent) ?? "indisponible"
-        case let .video(count): return (count < 0 ? "−" : "+") + "\(abs(count))"
-        case .needsPermission: return "ouvre Rebord"
-        }
-    }
-
-    private var symbol: String {
-        switch model.content {
-        case let .level(kind, value): return kind.symbol(for: value)
-        case let .video(count): return count < 0 ? "backward.fill" : "forward.fill"
-        case .needsPermission: return "lock.shield"
-        }
-    }
-
-    private var color: Color {
-        switch model.content {
-        case let .level(kind, _): return kind.color
-        case .video, .needsPermission: return videoColor
+            Spacer()
         }
     }
 }
@@ -87,14 +106,20 @@ struct HUDView: View {
 @MainActor
 final class HUD: NSObject {
     private let model = HUDModel()
-    private let size = NSSize(width: 270, height: 62)
     private lazy var panel: NSPanel = makePanel()
 
-    func show(_ content: HUDContent, atTop: Bool) {
+    func show(_ content: HUDContent, at position: HUDPosition) {
         model.content = content
         if let area = builtInScreen()?.visibleFrame {
-            let y = atTop ? area.maxY - size.height - 12 : area.minY + 80
-            panel.setFrameOrigin(NSPoint(x: area.midX - size.width / 2, y: y))
+            let centered = area.midX - hudSize.width / 2
+            let top = area.maxY - hudSize.height - 10
+            let origin: NSPoint
+            switch position {
+            case .topRight: origin = NSPoint(x: area.maxX - hudSize.width - 12, y: top)
+            case .top: origin = NSPoint(x: centered, y: top)
+            case .bottom: origin = NSPoint(x: centered, y: area.minY + 90)
+            }
+            panel.setFrameOrigin(origin)
         }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0
@@ -103,7 +128,7 @@ final class HUD: NSObject {
         panel.orderFrontRegardless()
 
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hide), object: nil)
-        perform(#selector(hide), with: nil, afterDelay: 1.2, inModes: [.common])
+        perform(#selector(hide), with: nil, afterDelay: 1.4, inModes: [.common])
     }
 
     @objc private func hide() {
@@ -114,7 +139,7 @@ final class HUD: NSObject {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size),
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: hudSize),
                             styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.level = .statusBar
@@ -124,18 +149,33 @@ final class HUD: NSObject {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
 
-        let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
-        background.material = .hudWindow
-        background.blendingMode = .behindWindow
-        background.state = .active
-        background.maskImage = roundedMask(radius: 20)
-
         let content = NSHostingView(rootView: HUDView(model: model))
-        content.frame = background.bounds
+        content.frame = NSRect(origin: .zero, size: hudSize)
         content.autoresizingMask = [.width, .height]
-        background.addSubview(content)
-        panel.contentView = background
+        panel.contentView = background(for: content)
         return panel
+    }
+
+    /// Liquid Glass sur macOS 26 et plus, fond flou sinon.
+    /// La classe est cherchée à l'exécution pour compiler aussi avec d'anciens outils.
+    private func background(for content: NSView) -> NSView {
+        let frame = NSRect(origin: .zero, size: hudSize)
+        if let glassClass = NSClassFromString("NSGlassEffectView") as? NSObject.Type,
+           let glass = glassClass.init() as? NSView,
+           glass.responds(to: NSSelectorFromString("setContentView:")),
+           glass.responds(to: NSSelectorFromString("setCornerRadius:")) {
+            glass.frame = frame
+            glass.setValue(content, forKey: "contentView")
+            glass.setValue(26.0, forKey: "cornerRadius")
+            return glass
+        }
+        let blur = NSVisualEffectView(frame: frame)
+        blur.material = .popover
+        blur.blendingMode = .behindWindow
+        blur.state = .active
+        blur.maskImage = roundedMask(radius: 26)
+        blur.addSubview(content)
+        return blur
     }
 
     /// Masque aux coins arrondis pour le fond flou.

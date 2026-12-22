@@ -45,4 +45,8 @@ let first = counter.add(0.05, step: 0.1)
 let second = counter.add(0.07, step: 0.1)
 let third = counter.add(-0.25, step: 0.1)
 check("crans de la vidéo", first == 0 && second == 1 && third == -2)
+check("horloge", clock(65) == "1:05" && clock(3723) == "1:02:03" && clock(-3) == "0:00")
+let spoken = videoTimes(in: "1 Minutes 5 Seconds of 10 Minutes 3 Seconds")
+check("texte de position", spoken?.current == 65 && spoken?.duration == 603)
+check("texte incomplet refusé", videoTimes(in: "5 Seconds of 10 Minutes 3 Seconds") == nil)
 if failures > 0 { fatalError("\(failures) test(s) en échec") }

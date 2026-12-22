@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        os: [macos-15-intel, macos-26-intel, xcode-27]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -22,10 +22,10 @@ jobs:
           }
       - name: Tests du geste
         run: bash test.sh
-      - name: Lancement
+      - name: Essai automatique
         shell: bash
         run: |
-          build/Rebord.app/Contents/MacOS/Rebord & pid=$!
-          sleep 8
-          kill -0 $pid || { echo "::error::L'application s'est arrêtée au lancement"; exit 1; }
-          kill $pid
+          REBORD_SELFTEST=1 build/Rebord.app/Contents/MacOS/Rebord & pid=$!
+          for _ in $(seq 1 40); do kill -0 $pid 2>/dev/null || break; sleep 0.5; done
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "::error::L'essai ne s'est pas terminé"; exit 1; fi
+          wait $pid || { echo "::error::L'application a planté pendant l'essai"; exit 1; }

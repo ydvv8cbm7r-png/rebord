@@ -53,7 +53,7 @@ struct TrackpadArt: View {
                 band(.left, active: active == .left)
                 band(.right, active: active == .right)
                 if video { band(.bottom, active: active == .bottom) }
-                icons
+                icons(active: active)
                 dot.position(x: finger.x * Self.width, y: (1 - finger.y) * Self.height)
             }
             .frame(width: Self.width, height: Self.height)
@@ -78,11 +78,7 @@ struct TrackpadArt: View {
         (edge == .right) != swapped ? .volume : .brightness
     }
 
-    private func color(_ edge: TrackpadEdge) -> Color {
-        edge == .bottom ? videoColor : kind(edge).color
-    }
-
-    /// Bande colorée, à la largeur réglée.
+    /// Bande de départ, à la largeur réglée.
     private func band(_ edge: TrackpadEdge, active: Bool) -> some View {
         let side = max(9, Self.width * CGFloat(edgeWidth))
         let bottom = max(9, Self.height * CGFloat(edgeWidth) * 1.5)
@@ -100,29 +96,33 @@ struct TrackpadArt: View {
             center = CGPoint(x: Self.width / 2, y: Self.height - bottom / 2 - 4)
         }
         return Capsule()
-            .fill(color(edge).opacity(active ? 0.95 : 0.3))
+            .fill(active ? Color.accentColor : Color.primary.opacity(0.16))
             .frame(width: size.width, height: size.height)
             .position(center)
     }
 
-    private var icons: some View {
+    private func icons(active: TrackpadEdge?) -> some View {
         ZStack {
             Image(systemName: kind(.left).symbol(for: 0.6))
-                .foregroundColor(color(.left))
+                .foregroundColor(tint(active == .left))
                 .position(x: 46, y: Self.height / 2)
             Image(systemName: kind(.right).symbol(for: 0.6))
-                .foregroundColor(color(.right))
+                .foregroundColor(tint(active == .right))
                 .position(x: Self.width - 46, y: Self.height / 2)
             if video {
                 HStack(spacing: 18) {
-                    Image(systemName: "backward.fill")
-                    Image(systemName: "forward.fill")
+                    Image(systemName: "gobackward")
+                    Image(systemName: "goforward")
                 }
-                .foregroundColor(videoColor)
+                .foregroundColor(tint(active == .bottom))
                 .position(x: Self.width / 2, y: Self.height - 34)
             }
         }
         .font(.system(size: 18, weight: .semibold))
+    }
+
+    private func tint(_ active: Bool) -> Color {
+        active ? Color.accentColor : Color.primary.opacity(0.7)
     }
 
     private var dot: some View {

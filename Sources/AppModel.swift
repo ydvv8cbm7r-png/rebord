@@ -27,6 +27,9 @@ enum LevelKind {
 /// 0.42 devient « 42 % ».
 func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
 
+/// Emplacement de l'affichage à l'écran.
+enum HUDPosition: Int { case topRight, top, bottom }
+
 /// Onglet affiché dans le panneau.
 enum PanelTab { case controls, settings }
 
@@ -46,9 +49,13 @@ final class AppModel: ObservableObject {
     /// Avancer et reculer dans les vidéos avec le bord du bas.
     @Published var video = true { didSet { defaults.set(!video, forKey: "noVideo") } }
     /// Nombre de pressions de flèche pour un balayage de toute la largeur.
-    @Published var videoSteps = 14.0 { didSet { defaults.set(videoSteps, forKey: "videoSteps") } }
+    @Published var videoSteps = 10.0 { didSet { defaults.set(videoSteps, forKey: "videoBalance") } }
+    /// Afficher la position dans la vidéo (YouTube).
+    @Published var showPosition = true { didSet { defaults.set(!showPosition, forKey: "noPosition") } }
     @Published var showHUD = true { didSet { defaults.set(!showHUD, forKey: "hideHUD") } }
-    @Published var hudAtTop = false { didSet { defaults.set(hudAtTop, forKey: "hudAtTop") } }
+    @Published var hudPosition = HUDPosition.topRight {
+        didSet { defaults.set(hudPosition.rawValue, forKey: "hudPosition") }
+    }
 
     @Published private(set) var volume: Double? = nil
     @Published private(set) var brightness: Double? = nil
@@ -67,9 +74,11 @@ final class AppModel: ObservableObject {
         sensitivity = defaults.object(forKey: "sensitivity") as? Double ?? 1.25
         edgeWidth = defaults.object(forKey: "edgeWidth") as? Double ?? 0.05
         video = !defaults.bool(forKey: "noVideo")
-        videoSteps = defaults.object(forKey: "videoSteps") as? Double ?? 14.0
+        videoSteps = defaults.object(forKey: "videoBalance") as? Double ?? 10.0
+        showPosition = !defaults.bool(forKey: "noPosition")
         showHUD = !defaults.bool(forKey: "hideHUD")
-        hudAtTop = defaults.bool(forKey: "hudAtTop")
+        hudPosition = (defaults.object(forKey: "hudPosition") as? Int)
+            .flatMap(HUDPosition.init(rawValue:)) ?? .topRight
     }
 
     func level(_ kind: LevelKind) -> Double? {
