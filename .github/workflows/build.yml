@@ -1,0 +1,11 @@
+name: Compilation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash test.sh
+      - run: bash build.sh

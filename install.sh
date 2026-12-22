@@ -1,0 +1,21 @@
+#!/bin/bash
+# Compile Rebord sur ce Mac puis l'installe dans Applications.
+set -euo pipefail
+cd "$(dirname "$0")"
+if [ "$(uname)" != "Darwin" ]; then echo "Ce script est prévu pour macOS."; exit 1; fi
+if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 13 ]; then
+  echo "Il faut macOS 13 ou plus récent."; exit 1
+fi
+if ! xcode-select -p >/dev/null 2>&1; then
+  echo "Il manque les outils Apple. Lance : xcode-select --install"
+  echo "Puis relance ce script une fois l'installation finie."
+  exit 1
+fi
+bash build.sh
+DEST=/Applications
+if [ ! -w "$DEST" ]; then DEST="$HOME/Applications"; mkdir -p "$DEST"; fi
+pkill -x Rebord 2>/dev/null || true
+rm -rf "$DEST/Rebord.app"
+cp -R build/Rebord.app "$DEST/"
+open "$DEST/Rebord.app"
+echo "Installé dans $DEST. L'icône est dans la barre des menus."
