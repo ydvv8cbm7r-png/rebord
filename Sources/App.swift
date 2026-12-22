@@ -1,7 +1,18 @@
 import AppKit
 import SwiftUI
 
+@main
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        // NSApplication ne retient pas son délégué : on le garde en vie.
+        withExtendedLifetime(delegate) { app.run() }
+    }
+
     private let trackpad = Trackpad()
     private lazy var model = AppModel()
     private lazy var hud = HUD()
@@ -10,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var gesture = EdgeGesture()
     private var level: Float?          // niveau suivi pendant le glissement
     private var pointer: CGPoint?      // position du curseur à maintenir
-    private var hideLabel: DispatchWorkItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -94,15 +104,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Sans affichage à l'écran, le niveau apparaît à côté de l'icône.
         item.button?.title = " \(kind.title) \(value.map(percent) ?? "indisponible")"
-        hideLabel?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.item.button?.title = "" }
-        hideLabel = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(clearTitle), object: nil)
+        perform(#selector(clearTitle), with: nil, afterDelay: 1.2, inModes: [.common])
     }
-}
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.setActivationPolicy(.accessory)
-app.run()
+    @objc private func clearTitle() { item.button?.title = "" }
+}
