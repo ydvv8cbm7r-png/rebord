@@ -2,9 +2,10 @@
 func f(_ x: Float, _ y: Float, id: Int32 = 1) -> [Finger] { [Finger(id: id, x: x, y: y)] }
 
 /// Joue une suite d'images et renvoie le déplacement total et le bord.
-func play(_ frames: [[Finger]], width: Float = 0.05) -> (Float, Edge?) {
-    var g = EdgeGesture(), total: Float = 0, edge: Edge?
+func play(_ frames: [[Finger]], width: Float = 0.05, bottom: Bool = true) -> (Float, TrackpadEdge?) {
+    var g = EdgeGesture(), total: Float = 0, edge: TrackpadEdge?
     g.edgeWidth = width
+    g.bottomEnabled = bottom
     for frame in frames { if let m = g.update(frame) { total += m.delta; edge = m.edge } }
     return (total, edge)
 }
@@ -29,4 +30,19 @@ check("nouveau geste après lever",
 let inside = [f(0.92, 0.2), f(0.92, 0.3), f(0.92, 0.4)]
 check("bord étroit : départ à 8 % ignoré", play(inside).1 == nil)
 check("bord élargi : départ à 8 % accepté", play(inside, width: 0.1).1 == .right)
+let forward = play([f(0.3, 0.02), f(0.4, 0.02), f(0.6, 0.03)])
+check("bas vers la droite", forward.1 == .bottom && abs(forward.0 - 0.3) < 0.001)
+let backward = play([f(0.7, 0.02), f(0.6, 0.02), f(0.4, 0.02)])
+check("bas vers la gauche", backward.1 == .bottom && abs(backward.0 + 0.3) < 0.001)
+check("curseur qui remonte depuis le bas ignoré",
+      play([f(0.5, 0.02), f(0.5, 0.15), f(0.6, 0.15), f(0.8, 0.15)]).1 == nil)
+check("coin, mouvement vertical : côté", play([f(0.98, 0.02), f(0.98, 0.1), f(0.98, 0.3)]).1 == .right)
+check("coin, mouvement horizontal : bas", play([f(0.98, 0.02), f(0.9, 0.02), f(0.8, 0.02)]).1 == .bottom)
+check("vidéo désactivée : bas ignoré",
+      play([f(0.3, 0.02), f(0.5, 0.02), f(0.7, 0.02)], bottom: false).1 == nil)
+var counter = StepCounter()
+let first = counter.add(0.05, step: 0.1)
+let second = counter.add(0.07, step: 0.1)
+let third = counter.add(-0.25, step: 0.1)
+check("crans de la vidéo", first == 0 && second == 1 && third == -2)
 if failures > 0 { fatalError("\(failures) test(s) en échec") }

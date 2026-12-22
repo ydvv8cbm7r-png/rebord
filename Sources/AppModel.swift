@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Combine
 import ServiceManagement
 
@@ -26,6 +27,9 @@ enum LevelKind {
 /// 0.42 devient « 42 % ».
 func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
 
+/// Onglet affiché dans le panneau.
+enum PanelTab { case controls, settings }
+
 /// Réglages de l'app et niveaux affichés dans le panneau.
 /// Chaque réglage est enregistré dès qu'il change.
 @MainActor
@@ -39,12 +43,19 @@ final class AppModel: ObservableObject {
     @Published var sensitivity = 1.25 { didSet { defaults.set(sensitivity, forKey: "sensitivity") } }
     /// Largeur de la zone de départ, en part de la largeur du trackpad.
     @Published var edgeWidth = 0.05 { didSet { defaults.set(edgeWidth, forKey: "edgeWidth") } }
+    /// Avancer et reculer dans les vidéos avec le bord du bas.
+    @Published var video = true { didSet { defaults.set(!video, forKey: "noVideo") } }
+    /// Nombre de pressions de flèche pour un balayage de toute la largeur.
+    @Published var videoSteps = 14.0 { didSet { defaults.set(videoSteps, forKey: "videoSteps") } }
     @Published var showHUD = true { didSet { defaults.set(!showHUD, forKey: "hideHUD") } }
     @Published var hudAtTop = false { didSet { defaults.set(hudAtTop, forKey: "hudAtTop") } }
 
     @Published private(set) var volume: Double? = nil
     @Published private(set) var brightness: Double? = nil
     @Published private(set) var openAtLogin = false
+    /// Accès Accessibilité accordé (nécessaire pour la vidéo seulement).
+    @Published private(set) var canPressKeys = false
+    @Published var tab = PanelTab.controls
     @Published var trackpadFound = false
 
     /// Fourni par l'application.
@@ -55,6 +66,8 @@ final class AppModel: ObservableObject {
         swapped = defaults.bool(forKey: "swapped")
         sensitivity = defaults.object(forKey: "sensitivity") as? Double ?? 1.25
         edgeWidth = defaults.object(forKey: "edgeWidth") as? Double ?? 0.05
+        video = !defaults.bool(forKey: "noVideo")
+        videoSteps = defaults.object(forKey: "videoSteps") as? Double ?? 14.0
         showHUD = !defaults.bool(forKey: "hideHUD")
         hudAtTop = defaults.bool(forKey: "hudAtTop")
     }
@@ -82,6 +95,18 @@ final class AppModel: ObservableObject {
         volume = Volume.get().map { Double($0) }
         brightness = Brightness.get().map { Double($0) }
         openAtLogin = SMAppService.mainApp.status == .enabled
+        canPressKeys = AXIsProcessTrusted()
+    }
+
+    /// Demande à macOS d'afficher sa fenêtre d'autorisation.
+    func askForAccessibility() {
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        canPressKeys = AXIsProcessTrusted()
+    }
+
+    func openAccessibilitySettings() {
+        let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
     }
 
     func setOpenAtLogin(_ on: Bool) {

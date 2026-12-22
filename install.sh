@@ -18,6 +18,10 @@ pkill -x Rebord 2>/dev/null || true
 # Attend la fermeture de l'ancienne version avant d'ouvrir la nouvelle.
 for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Rebord >/dev/null || break; sleep 0.3; done
 rm -rf "$DEST/Rebord.app"
+# Après une recompilation, l'ancienne autorisation Accessibilité de Rebord ne
+# vaut plus. On l'efface (Rebord uniquement) pour pouvoir la redonner proprement.
+tccutil reset Accessibility local.rebord.app >/dev/null 2>&1 || true
 cp -R build/Rebord.app "$DEST/"
 open "$DEST/Rebord.app"
 echo "Installé dans $DEST. L'icône est dans la barre des menus."
+echo "Pour la vidéo : ouvre le panneau puis clique sur « Autoriser… »."

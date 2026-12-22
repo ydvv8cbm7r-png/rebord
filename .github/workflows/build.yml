@@ -22,3 +22,10 @@ jobs:
           }
       - name: Tests du geste
         run: bash test.sh
+      - name: Lancement
+        shell: bash
+        run: |
+          build/Rebord.app/Contents/MacOS/Rebord & pid=$!
+          sleep 8
+          kill -0 $pid || { echo "::error::L'application s'est arrêtée au lancement"; exit 1; }
+          kill $pid

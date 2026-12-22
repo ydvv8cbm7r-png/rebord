@@ -1,9 +1,10 @@
 import AppKit
+import ApplicationServices
 import SwiftUI
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -14,12 +15,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private let trackpad = Trackpad()
+    private let live = LiveTouch()
     private lazy var model = AppModel()
     private lazy var hud = HUD()
     private lazy var popover = NSPopover()
     private var item: NSStatusItem!
     private var gesture = EdgeGesture()
     private var level: Float?          // niveau suivi pendant le glissement
+    private var steps = StepCounter()  // crans de la vidéo
+    private var jumps = 0              // sauts faits dans le même sens
     private var pointer: CGPoint?      // position du curseur à maintenir
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -30,10 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
 
-        let content = NSHostingController(rootView: PanelView(model: model))
+        let content = NSHostingController(rootView: PanelView(model: model, live: live))
         content.sizingOptions = .preferredContentSize
         popover.contentViewController = content
         popover.behavior = .transient // se ferme quand on clique ailleurs
+        popover.delegate = self
 
         model.redetect = { [weak self] in self?.restartTrackpad() }
         Trackpad.onFrame = { [weak self] fingers in self?.handle(fingers) }
@@ -52,9 +57,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard let button = item.button else { return }
         model.refresh()
+        live.panelOpen = true
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        live.panelOpen = false
+        live.finger = nil
+        live.edge = nil
     }
 
     @objc private func restartTrackpad() {
@@ -66,12 +78,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Glissement
 
     private func handle(_ fingers: [Finger]) {
+        defer { mirror(fingers) }
         guard model.enabled else {
             gesture.reset()
             endSlide()
             return
         }
         gesture.edgeWidth = Float(model.edgeWidth)
+        gesture.bottomEnabled = model.video
         let update = gesture.update(fingers)
         guard gesture.isSliding else { endSlide(); return }
 
@@ -80,29 +94,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let pointer = pointer { CGWarpMouseCursorPosition(pointer) }
 
         guard let move = update else { return }
-        let kind: LevelKind = (move.edge == .right) != model.swapped ? .volume : .brightness
-        if level == nil { level = kind == .volume ? Volume.get() : Brightness.get() }
-        guard let current = level else { show(kind, nil); return }
+        if move.edge == .bottom {
+            scrub(move.delta)
+        } else {
+            adjust(move.edge, move.delta)
+        }
+    }
 
-        let next = min(1, max(0, current + move.delta * Float(model.sensitivity)))
+    /// Côtés : volume ou luminosité.
+    private func adjust(_ edge: TrackpadEdge, _ delta: Float) {
+        let kind: LevelKind = (edge == .right) != model.swapped ? .volume : .brightness
+        if level == nil { level = kind == .volume ? Volume.get() : Brightness.get() }
+        guard let current = level else { show(.level(kind, nil)); return }
+
+        let next = min(1, max(0, current + delta * Float(model.sensitivity)))
         level = next
         let ok = next == current || (kind == .volume ? Volume.set(next) : Brightness.set(next))
         let value: Double? = ok ? Double(next) : nil
         model.record(kind, value)
-        show(kind, value)
+        show(.level(kind, value))
+    }
+
+    /// Bas : avancer ou reculer dans la vidéo.
+    private func scrub(_ delta: Float) {
+        let count = steps.add(delta, step: 1 / Float(model.videoSteps))
+        guard count != 0 else { return }
+        guard AXIsProcessTrusted() else { show(.needsPermission); return }
+        ArrowKeys.press(forward: count > 0, times: abs(count))
+        if jumps != 0 && (jumps > 0) != (count > 0) { jumps = 0 }
+        jumps += count
+        show(.video(jumps))
     }
 
     private func endSlide() {
         level = nil
         pointer = nil
+        steps = StepCounter()
+        jumps = 0
     }
 
-    private func show(_ kind: LevelKind, _ value: Double?) {
+    /// Reproduit le doigt sur le dessin du panneau, s'il est ouvert.
+    private func mirror(_ fingers: [Finger]) {
+        guard live.panelOpen else { return }
+        live.finger = fingers.first.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+        live.edge = gesture.activeEdge
+    }
+
+    private func show(_ content: HUDContent) {
         if model.showHUD {
-            hud.show(kind, level: value, atTop: model.hudAtTop)
+            hud.show(content, atTop: model.hudAtTop)
             return
         }
         // Sans affichage à l'écran, le niveau apparaît à côté de l'icône.
+        guard case let .level(kind, value) = content else { return }
         item.button?.title = " \(kind.title) \(value.map(percent) ?? "indisponible")"
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(clearTitle), object: nil)
         perform(#selector(clearTitle), with: nil, afterDelay: 1.2, inModes: [.common])

@@ -2,36 +2,38 @@
 
 Mini-app pour la barre des menus du MacBook :
 
-- glisser un doigt sur le **bord droit** du trackpad règle le **volume** ;
-- glisser un doigt sur le **bord gauche** règle la **luminosité** de l'écran intégré.
+- **bord droit** du trackpad, glisser vers le haut ou le bas : **volume** ;
+- **bord gauche** : **luminosité** de l'écran intégré ;
+- **bord du bas**, glisser à droite ou à gauche : **avancer ou reculer** dans une vidéo.
 
-Pendant le glissement, le niveau s'affiche à l'écran.
+Pendant le glissement, un petit affichage apparaît à l'écran.
 
-Un clic sur l'icône déroule le panneau :
+Un clic sur l'icône déroule le panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume et de luminosité. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
 
-- curseurs du volume et de la luminosité ;
-- activer ou désactiver, inverser les côtés ;
-- sensibilité et largeur du bord ;
-- affichage à l'écran : oui ou non, en haut ou en bas ;
-- ouvrir au démarrage.
+## Vidéo
+
+Rebord appuie sur les flèches ← et → à ta place. Ça marche dans les lecteurs où ces flèches font avancer et reculer (YouTube, Netflix…), quand la vidéo est au premier plan. Le lecteur décide de la durée de chaque saut.
+
+macOS demande pour cela l'autorisation **Accessibilité** : bouton « Autoriser… » dans le panneau. Après chaque mise à jour, il faut la redonner : le script d'installation efface l'ancienne, qui ne vaut plus. Si elle est déjà activée et que rien ne bouge, retire Rebord de la liste avec « − » puis recommence.
+
+## Installer
+
+Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`).
+
+    git clone https://github.com/ydvv8cbm7r-png/rebord.git ~/rebord
+    bash ~/rebord/install.sh
 
 ## Mettre à jour
 
     git -C ~/rebord pull && bash ~/rebord/install.sh
 
-## Installer
-
-Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`). Dans le Terminal, tape `bash ` avec l'espace, glisse le fichier `install.sh` dans la fenêtre, puis appuie sur Entrée.
-
-L'app est compilée sur ton Mac.
-
 ## Désinstaller
 
-Décoche « Ouvrir au démarrage », quitte Rebord depuis son panneau, puis mets `Rebord.app` à la corbeille.
+Décoche « Ouvrir au démarrage », quitte Rebord depuis son panneau, mets `Rebord.app` à la corbeille, puis retire Rebord de la liste Accessibilité.
 
 ## Vie privée
 
-Le code ne contient aucun appel réseau, aucune mesure d'audience et aucune mise à jour automatique. Il ne demande pas l'accès Accessibilité. Seuls les réglages du panneau sont enregistrés.
+Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. Le son et la luminosité ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise seulement pour appuyer sur ← et →. Seuls les réglages sont enregistrés.
 
 ## Limites
 
@@ -39,8 +41,7 @@ Le code ne contient aucun appel réseau, aucune mesure d'audience et aucune mise
 - La lecture du trackpad et la luminosité passent par des frameworks privés d'Apple (`MultitouchSupport`, `DisplayServices`). Une mise à jour de macOS peut les casser.
 - Certaines sorties audio, souvent en HDMI, n'ont pas de volume réglable : l'app affiche « indisponible ».
 
-## Régler
+## Modifier
 
-- Sensibilité et largeur du bord : dans le panneau.
-- Seuil de départ : en haut de `Sources/Gesture.swift`.
+- Seuils du geste : en haut de `Sources/Gesture.swift`.
 - Tests du geste : `bash test.sh`.
