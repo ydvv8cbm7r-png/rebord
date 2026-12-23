@@ -15,6 +15,8 @@ Un clic sur l'icône du Dock ouvre la fenêtre de l'app ; un clic sur celle de l
 
 Rebord a sa fenêtre, ses menus (À propos, Réglages ⌘,, Fermer ⌘W, Quitter ⌘Q) et son icône dans le Dock. Pour l'y laisser en permanence : clic droit sur l'icône, **Options**, **Garder dans le Dock**. Pour un raccourci sur le Bureau : dans le dossier Applications, fais glisser Rebord sur le Bureau en maintenant ⌥ et ⌘. L'icône du Dock se masque dans l'onglet Réglages.
 
+En **plein écran** (vidéo, jeu), le volume se règle sans bulle à l'écran. Cela se coupe dans l'onglet Réglages.
+
 ## Vidéo
 
 Rebord appuie sur les flèches ← et → à ta place (10 sauts par balayage complet, réglable). Ça marche dans les lecteurs où ces flèches font avancer et reculer (YouTube, Netflix…), quand la vidéo est au premier plan. Le lecteur décide de la durée de chaque saut.
@@ -47,6 +49,8 @@ Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. 
 - Trackpad intégré uniquement : ni Magic Trackpad, ni Magic Mouse.
 - La lecture du trackpad et les luminosités passent par des frameworks privés d'Apple (`MultitouchSupport`, `DisplayServices`, `CoreBrightness`). Une mise à jour de macOS peut les casser.
 - Si le clavier ne réagit pas en plein jour, c'est la luminosité automatique du clavier : elle se coupe dans Réglages Système > Clavier.
+- Le plein écran est repéré grâce à une fonction interne de macOS ; une future version de macOS pourrait la changer.
+- Les touches volume du clavier affichent toujours l'indicateur de macOS : il n'appartient pas à Rebord.
 - Certaines sorties audio, souvent en HDMI, n'ont pas de volume réglable : l'app affiche « indisponible ».
 
 ## Modifier

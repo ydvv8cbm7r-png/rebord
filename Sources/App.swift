@@ -201,6 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         case 1:
             _ = KeyboardLight.get()
             print("SONDE clavier : " + KeyboardLight.describe())
+            print("SONDE plein écran sur le bureau d'essai : \(FullScreen.onBuiltInScreen())")
             let symbols = ["light.min", "light.max", "keyboard", "goforward", "gobackward", "lock.shield"]
             let missing = symbols.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
             print("SONDE symboles absents : " + (missing.isEmpty ? "aucun" : missing.joined(separator: ", ")))
@@ -355,6 +356,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func show(_ content: HUDContent) {
+        // En plein écran, le son se règle sans rien poser sur la vidéo.
+        if case .level(.volume, _) = content, model.quietFullScreen, FullScreen.onBuiltInScreen() { return }
         if model.showHUD {
             hud.show(content, at: model.hudPosition)
             return

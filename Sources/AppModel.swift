@@ -94,6 +94,10 @@ final class AppModel: ObservableObject {
     /// Afficher la position dans la vidéo (YouTube).
     @Published var showPosition = true { didSet { defaults.set(!showPosition, forKey: "noPosition") } }
     @Published var showHUD = true { didSet { defaults.set(!showHUD, forKey: "hideHUD") } }
+    /// En plein écran, pas de bulle de son sur la vidéo.
+    @Published var quietFullScreen = true {
+        didSet { defaults.set(!quietFullScreen, forKey: "noQuietFullScreen") }
+    }
     @Published var hudPosition = HUDPosition.topRight {
         didSet { defaults.set(hudPosition.rawValue, forKey: "hudPosition") }
     }
@@ -122,6 +126,7 @@ final class AppModel: ObservableObject {
         videoSteps = defaults.object(forKey: "videoBalance") as? Double ?? 10.0
         showPosition = !defaults.bool(forKey: "noPosition")
         showHUD = !defaults.bool(forKey: "hideHUD")
+        quietFullScreen = !defaults.bool(forKey: "noQuietFullScreen")
         hudPosition = (defaults.object(forKey: "hudPosition") as? Int)
             .flatMap(HUDPosition.init(rawValue:)) ?? .topRight
     }

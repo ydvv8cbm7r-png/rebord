@@ -117,6 +117,8 @@ struct PanelView: View {
                     .disabled(!model.video)
                 switchRow("Inverser les côtés", $model.swapped)
                 switchRow("Afficher à l'écran", $model.showHUD)
+                switchRow("Pas de bulle de son en plein écran", $model.quietFullScreen)
+                    .disabled(!model.showHUD)
                 Picker("Emplacement", selection: $model.hudPosition) {
                     Text("Haut droite").tag(HUDPosition.topRight)
                     Text("Haut").tag(HUDPosition.top)
