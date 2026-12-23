@@ -155,22 +155,27 @@ final class AppModel: ObservableObject {
 
     /// Retire la ligne de Rebord, et elle seule, de la liste Accessibilité.
     /// Après une mise à jour, l'ancienne reste cochée mais ne vaut plus.
-    static func forgetAccessibility() -> Int32 {
+    /// L'interface n'attend pas : `done` reçoit ensuite le code de tccutil.
+    static func forgetAccessibility(then done: @escaping @MainActor @Sendable (Int32) -> Void) {
         let reset = Process()
         reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
         reset.arguments = ["reset", "Accessibility", Bundle.main.bundleIdentifier ?? "local.rebord.app"]
         reset.standardOutput = FileHandle.nullDevice
         reset.standardError = FileHandle.nullDevice
-        do { try reset.run() } catch { return -1 }
-        reset.waitUntilExit()
-        return reset.terminationStatus
+        reset.terminationHandler = { finished in
+            let code = finished.terminationStatus
+            Task { @MainActor in done(code) }
+        }
+        do { try reset.run() } catch { done(-1) }
     }
 
     /// Demande à macOS d'afficher sa fenêtre d'autorisation.
     func askForAccessibility() {
-        if !AXIsProcessTrusted() { _ = Self.forgetAccessibility() }
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        canPressKeys = AXIsProcessTrusted()
+        guard !AXIsProcessTrusted() else { canPressKeys = true; return }
+        Self.forgetAccessibility { [weak self] _ in
+            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+            self?.canPressKeys = AXIsProcessTrusted()
+        }
     }
 
     func openAccessibilitySettings() {

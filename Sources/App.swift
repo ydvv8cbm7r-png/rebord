@@ -57,7 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     /// Essai automatique lancé par GitHub : affiche chaque écran, puis quitte.
     @objc private func selfTest() {
+        if testStep == 0 { setvbuf(stdout, nil, _IONBF, 0) }  // lisible même si l'essai bloque
         testStep += 1
+        print("SONDE étape \(testStep)")
         let sample = VideoPosition(current: 65, duration: 600)
         switch testStep {
         case 1:
@@ -66,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             let symbols = ["light.min", "light.max", "keyboard", "goforward", "gobackward", "lock.shield"]
             let missing = symbols.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
             print("SONDE symboles absents : " + (missing.isEmpty ? "aucun" : missing.joined(separator: ", ")))
-            print("SONDE effacement depuis l'app : code \(AppModel.forgetAccessibility())")
+            AppModel.forgetAccessibility { code in print("SONDE effacement depuis l'app : code \(code)") }
             hud.show(.level(.keyboard, 0.4), at: .topRight); togglePanel()
         case 2: hud.show(.video(jumps: -2, position: sample), at: .top)
         case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
