@@ -34,7 +34,17 @@ jobs:
         run: |
           REBORD_SELFTEST=1 build/Rebord.app/Contents/MacOS/Rebord > essai.log 2>&1 & pid=$!
           for _ in $(seq 1 180); do kill -0 $pid 2>/dev/null || break; sleep 0.5; done
-          if kill -0 $pid 2>/dev/null; then kill $pid; echo "::error::L'essai ne s'est pas terminé : $(tail -n 8 essai.log | tr '\n' ' ')"; exit 1; fi
+          if kill -0 $pid 2>/dev/null; then
+            # Où l'application est-elle coincée ? La pile du fil principal le dit.
+            sample $pid 2 -file pile.txt >/dev/null 2>&1 || true
+            kill $pid
+            echo "::error::L'essai ne s'est pas terminé : $(tail -n 8 essai.log | tr '\n' ' ')"
+            awk '/^Call graph:/{f=1;next} /^Total number in stack/{f=0} f' pile.txt | sed -E 's/^[ +!:|]*//; s/ *\[0x[0-9a-fx,. ]*\]//; s/ \+ [0-9,]+//' | cut -c1-150 > courte.txt
+            for debut in 1 46 91; do
+              echo "::error::PILE $(sed -n "$debut,$((debut+44))p" courte.txt | awk '{printf "%s%%0A", $0}')"
+            done
+            exit 1
+          fi
           wait $pid || { echo "::error::L'application a planté pendant l'essai : $(tail -n 8 essai.log | tr '\n' ' ')"; exit 1; }
           echo "::notice::$(grep SONDE essai.log | tr '\n' ' ')"
       - name: Installation et autorisation

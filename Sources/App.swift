@@ -86,14 +86,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     /// La vraie fenêtre de l'app : même contenu que le panneau de la barre des menus.
     @objc private func showWindow() {
+        trace("fenêtre : ouverture")
         if popover.isShown { popover.performClose(nil) }
         let shown = window ?? makeWindow()
         window = shown
+        trace("fenêtre : créée")
         if shown.isMiniaturized { shown.deminiaturize(nil) }
         model.refresh()
         live.panelOpen = true
         NSApp.activate(ignoringOtherApps: true)
         shown.makeKeyAndOrderFront(nil)
+        trace("fenêtre : affichée")
+    }
+
+    /// Jalons de l'essai automatique, pour savoir où il s'arrête.
+    private func trace(_ step: String) {
+        if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil { print("SONDE " + step) }
     }
 
     private func makeWindow() -> NSWindow {
@@ -106,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         made.titlebarAppearsTransparent = true
         made.isReleasedWhenClosed = false
         made.delegate = self
-        made.setContentSize(content.view.fittingSize)
+        made.layoutIfNeeded()
         made.center()
         return made
     }
