@@ -19,7 +19,8 @@ enum FullScreen {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
         guard CGGetOnlineDisplayList(16, &ids, &count) == .success else { return false }
-        let id = ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 } ?? CGMainDisplayID()
+        let builtIn = ids.prefix(Int(count)).first(where: { CGDisplayIsBuiltin($0) != 0 })
+        let id: CGDirectDisplayID = builtIn ?? CGMainDisplayID()
         return spaceIsFullScreen(id) || frontWindowCovers(CGDisplayBounds(id))
     }
 
