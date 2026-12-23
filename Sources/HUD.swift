@@ -147,6 +147,7 @@ final class HUD: NSObject {
         panel.backgroundColor = .clear
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
+        panel.canHide = false  // reste visible même si l'app est masquée (⌘H)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
 
         let content = NSHostingView(rootView: HUDView(model: model))

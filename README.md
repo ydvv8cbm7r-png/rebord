@@ -1,6 +1,6 @@
 # Rebord
 
-Mini-app pour la barre des menus du MacBook :
+Mini-app pour le MacBook, avec son icône dans le Dock et dans la barre des menus :
 
 - **bord droit** du trackpad, glisser vers le haut ou le bas : **volume** ;
 - **bord gauche** : **luminosité** de l'écran intégré ;
@@ -9,7 +9,11 @@ Mini-app pour la barre des menus du MacBook :
 
 Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple, apparaît à l'écran.
 
-Un clic sur l'icône déroule le panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité de l'écran et de **luminosité du clavier**. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
+Un clic sur l'icône du Dock ouvre la fenêtre de l'app ; un clic sur celle de la barre des menus déroule le même contenu en panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité de l'écran et de **luminosité du clavier**. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
+
+## Comme une vraie app
+
+Rebord a sa fenêtre, ses menus (À propos, Réglages ⌘,, Fermer ⌘W, Quitter ⌘Q) et son icône dans le Dock. Pour l'y laisser en permanence : clic droit sur l'icône, **Options**, **Garder dans le Dock**. Pour un raccourci sur le Bureau : dans le dossier Applications, fais glisser Rebord sur le Bureau en maintenant ⌥ et ⌘. L'icône du Dock se masque dans l'onglet Réglages.
 
 ## Vidéo
 
@@ -32,7 +36,7 @@ Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`).
 
 ## Désinstaller
 
-Décoche « Ouvrir au démarrage », quitte Rebord depuis son panneau, mets `Rebord.app` à la corbeille, puis retire Rebord de la liste Accessibilité.
+Décoche « Ouvrir au démarrage », quitte Rebord (⌘Q), mets `Rebord.app` à la corbeille, puis retire Rebord de la liste Accessibilité.
 
 ## Vie privée
 

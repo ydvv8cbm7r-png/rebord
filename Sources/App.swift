@@ -1,15 +1,15 @@
 import AppKit
 import ApplicationServices
+import CoreServices
 import SwiftUI
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        app.setActivationPolicy(.accessory)
         // NSApplication ne retient pas son délégué : on le garde en vie.
         withExtendedLifetime(delegate) { app.run() }
     }
@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private lazy var hud = HUD()
     private lazy var popover = NSPopover()
     private var item: NSStatusItem!
+    private var window: NSWindow?      // la fenêtre de l'app, créée à la première ouverture
     private var gesture = EdgeGesture()
     private var level: Float?          // niveau suivi pendant le glissement
     private var steps = StepCounter()  // crans de la vidéo
@@ -31,6 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var readAgain = false
     private var testStep = 0
     private var pointer: CGPoint?      // position du curseur à maintenir
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(model.showDock ? .regular : .accessory)
+        buildMenu()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -52,7 +58,129 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(restartTrackpad),
             name: NSWorkspace.didWakeNotification, object: nil)
-        if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil { selfTest() }
+        model.dockChanged = { [weak self] in
+            self?.perform(#selector(AppDelegate.applyDockPolicy), with: nil, afterDelay: 0, inModes: [.common])
+        }
+        if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
+            selfTest()
+        } else if model.showDock && !launchedAtLogin {
+            showWindow()  // ouverte à la main ; au démarrage du Mac, elle reste discrète
+        }
+    }
+
+    // MARK: Fenêtre, Dock et menus
+
+    /// Vrai si macOS a lancé l'app à l'ouverture de session.
+    private var launchedAtLogin: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == AEEventID(kAEOpenApplication),
+              let reason = event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData)) else { return false }
+        return reason.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    /// Clic sur l'icône du Dock, ou nouvelle ouverture depuis Applications.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+
+    /// La vraie fenêtre de l'app : même contenu que le panneau de la barre des menus.
+    @objc private func showWindow() {
+        if popover.isShown { popover.performClose(nil) }
+        let shown = window ?? makeWindow()
+        window = shown
+        if shown.isMiniaturized { shown.deminiaturize(nil) }
+        model.refresh()
+        live.panelOpen = true
+        NSApp.activate(ignoringOtherApps: true)
+        shown.makeKeyAndOrderFront(nil)
+    }
+
+    private func makeWindow() -> NSWindow {
+        let content = NSHostingController(rootView: PanelView(model: model, live: live))
+        content.sizingOptions = .preferredContentSize
+        let made = NSWindow(contentViewController: content)
+        made.title = "Rebord"
+        made.styleMask = [.titled, .closable, .miniaturizable]
+        made.titleVisibility = .hidden
+        made.titlebarAppearsTransparent = true
+        made.isReleasedWhenClosed = false
+        made.delegate = self
+        made.setContentSize(content.view.fittingSize)
+        made.center()
+        return made
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) { model.refresh() }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) { updateLive(popover: popover.isShown) }
+
+    func windowWillClose(_ notification: Notification) {
+        live.panelOpen = popover.isShown
+        live.finger = nil
+        live.edge = nil
+    }
+
+    /// Le dessin du trackpad ne s'anime que s'il est visible, pour ménager la batterie.
+    private func updateLive(popover shown: Bool) {
+        live.panelOpen = shown || window?.occlusionState.contains(.visible) == true
+        if !live.panelOpen {
+            live.finger = nil
+            live.edge = nil
+        }
+    }
+
+    @objc private func applyDockPolicy() {
+        NSApp.setActivationPolicy(model.showDock ? .regular : .accessory)
+        guard let window = window, window.isVisible else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Les menus en haut de l'écran, comme toute app.
+    private func buildMenu() {
+        func entry(_ title: String, _ action: Selector, _ key: String = "", mine: Bool = false) -> NSMenuItem {
+            let made = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            if mine { made.target = self }
+            return made
+        }
+        let bar = NSMenu()
+        func add(_ title: String, _ entries: [NSMenuItem]) {
+            let menu = NSMenu(title: title)
+            entries.forEach { menu.addItem($0) }
+            let holder = NSMenuItem()
+            holder.submenu = menu
+            bar.addItem(holder)
+        }
+        add("Rebord", [
+            entry("À propos de Rebord", #selector(showAbout), mine: true),
+            .separator(),
+            entry("Réglages…", #selector(showSettings), ",", mine: true),
+            .separator(),
+            entry("Masquer Rebord", #selector(NSApplication.hide(_:)), "h"),
+            .separator(),
+            entry("Quitter Rebord", #selector(NSApplication.terminate(_:)), "q"),
+        ])
+        add("Fenêtre", [
+            entry("Réduire", #selector(NSWindow.performMiniaturize(_:)), "m"),
+            entry("Fermer", #selector(NSWindow.performClose(_:)), "w"),
+        ])
+        NSApp.mainMenu = bar
+    }
+
+    @objc private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .credits: NSAttributedString(
+                string: "Volume, luminosité, clavier et vidéo depuis les bords du trackpad.",
+                attributes: [.font: NSFont.systemFont(ofSize: 11),
+                             .foregroundColor: NSColor.secondaryLabelColor])
+        ])
+    }
+
+    @objc private func showSettings() {
+        model.tab = .settings
+        showWindow()
     }
 
     /// Essai automatique lancé par GitHub : affiche chaque écran, puis quitte.
@@ -73,6 +201,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         case 2: hud.show(.video(jumps: -2, position: sample), at: .top)
         case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
         case 4: hud.show(.needsPermission, at: .topRight)
+        case 5:
+            model.tab = .controls
+            _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)  // comme un clic dans le Dock
+        case 6:
+            let size = window?.frame.size ?? .zero
+            let screen = NSScreen.main?.visibleFrame.height ?? 0
+            let seen = window?.isVisible == true
+            let docked = NSApp.activationPolicy() == .regular
+            print("SONDE fenêtre : \(Int(size.width))×\(Int(size.height)) sur un écran haut de \(Int(screen))")
+            print("SONDE fenêtre visible \(seen), Dock \(docked), menus \(NSApp.mainMenu?.items.count ?? 0)")
+            window?.performClose(nil)
+        case 7:
+            print("SONDE fenêtre fermée : \(window?.isVisible == false), dessin en pause \(!live.panelOpen)")
+            model.showDock = false
+        case 8:
+            print("SONDE sans icône dans le Dock : \(NSApp.activationPolicy() == .accessory)")
+            model.showDock = true
         default: NSApp.terminate(nil); return
         }
         perform(#selector(selfTest), with: nil, afterDelay: 0.7)
@@ -93,11 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.contentViewController?.view.window?.makeKey()
     }
 
-    func popoverDidClose(_ notification: Notification) {
-        live.panelOpen = false
-        live.finger = nil
-        live.edge = nil
-    }
+    func popoverDidClose(_ notification: Notification) { updateLive(popover: false) }
 
     @objc private func restartTrackpad() {
         gesture.reset()

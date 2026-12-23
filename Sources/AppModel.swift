@@ -83,6 +83,8 @@ final class AppModel: ObservableObject {
     @Published var sensitivity = 1.25 { didSet { defaults.set(sensitivity, forKey: "sensitivity") } }
     /// Largeur de la zone de départ, en part de la largeur du trackpad.
     @Published var edgeWidth = 0.05 { didSet { defaults.set(edgeWidth, forKey: "edgeWidth") } }
+    /// Icône dans le Dock, comme une app classique.
+    @Published var showDock = true { didSet { defaults.set(!showDock, forKey: "noDock"); dockChanged() } }
     /// Luminosité du clavier avec le bord du haut.
     @Published var keyboardEdge = true { didSet { defaults.set(!keyboardEdge, forKey: "noKeyboardEdge") } }
     /// Avancer et reculer dans les vidéos avec le bord du bas.
@@ -107,12 +109,14 @@ final class AppModel: ObservableObject {
 
     /// Fourni par l'application.
     var redetect: () -> Void = {}
+    var dockChanged: () -> Void = {}
 
     init() {
         enabled = !defaults.bool(forKey: "disabled")
         swapped = defaults.bool(forKey: "swapped")
         sensitivity = defaults.object(forKey: "sensitivity") as? Double ?? 1.25
         edgeWidth = defaults.object(forKey: "edgeWidth") as? Double ?? 0.05
+        showDock = !defaults.bool(forKey: "noDock")
         keyboardEdge = !defaults.bool(forKey: "noKeyboardEdge")
         video = !defaults.bool(forKey: "noVideo")
         videoSteps = defaults.object(forKey: "videoBalance") as? Double ?? 10.0

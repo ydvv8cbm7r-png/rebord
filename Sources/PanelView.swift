@@ -122,6 +122,7 @@ struct PanelView: View {
                 .disabled(!model.showHUD)
                 switchRow("Ouvrir au démarrage", Binding(get: { model.openAtLogin },
                                                          set: { model.setOpenAtLogin($0) }))
+                switchRow("Icône dans le Dock", $model.showDock)
                 Button("Redétecter le trackpad") { model.redetect() }
                     .controlSize(.small)
             }

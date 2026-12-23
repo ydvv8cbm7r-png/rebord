@@ -30,5 +30,6 @@ if ! tccutil reset Accessibility local.rebord.app >/dev/null 2>&1; then
   echo "Dans le panneau de Rebord, clique sur « Autoriser… » pour la redonner."
 fi
 open "$DEST/Rebord.app"
-echo "Installé dans $DEST. L'icône est dans la barre des menus."
-echo "Pour la vidéo : ouvre le panneau puis clique sur « Autoriser… »."
+echo "Installé dans $DEST. Rebord est dans le Dock et dans la barre des menus."
+echo "Pour le garder dans le Dock : clic droit sur son icône > Options > Garder dans le Dock."
+echo "Pour la vidéo : dans sa fenêtre, clique sur « Autoriser… »."
