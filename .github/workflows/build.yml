@@ -61,7 +61,8 @@ jobs:
           presente=$(tccutil reset Accessibility local.rebord.app 2>&1; echo "(code $?)")
           echo "::notice::SONDE install. $(grep SONDE installee.log | tr '\n' ' ') | app supprimée : $(echo $supprimee) | app en place : $(echo $presente) | avertissements : $(grep -c Attention installation.log)"
       - name: Bouton « Mettre à jour », pour de vrai
-        if: matrix.os == 'xcode-27'
+        # Aussi sur un Mac Intel : les Mac arm64 de GitHub ne sont pas toujours disponibles.
+        if: matrix.os == 'xcode-27' || matrix.os == 'macos-26-intel'
         timeout-minutes: 8
         shell: bash
         run: |
