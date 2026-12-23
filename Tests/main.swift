@@ -2,10 +2,12 @@
 func f(_ x: Float, _ y: Float, id: Int32 = 1) -> [Finger] { [Finger(id: id, x: x, y: y)] }
 
 /// Joue une suite d'images et renvoie le déplacement total et le bord.
-func play(_ frames: [[Finger]], width: Float = 0.05, bottom: Bool = true) -> (Float, TrackpadEdge?) {
+func play(_ frames: [[Finger]], width: Float = 0.05, bottom: Bool = true,
+          top: Bool = true) -> (Float, TrackpadEdge?) {
     var g = EdgeGesture(), total: Float = 0, edge: TrackpadEdge?
     g.edgeWidth = width
     g.bottomEnabled = bottom
+    g.topEnabled = top
     for frame in frames { if let m = g.update(frame) { total += m.delta; edge = m.edge } }
     return (total, edge)
 }
@@ -40,6 +42,18 @@ check("coin, mouvement vertical : côté", play([f(0.98, 0.02), f(0.98, 0.1), f(
 check("coin, mouvement horizontal : bas", play([f(0.98, 0.02), f(0.9, 0.02), f(0.8, 0.02)]).1 == .bottom)
 check("vidéo désactivée : bas ignoré",
       play([f(0.3, 0.02), f(0.5, 0.02), f(0.7, 0.02)], bottom: false).1 == nil)
+let brighter = play([f(0.3, 0.98), f(0.4, 0.98), f(0.6, 0.97)])
+check("haut vers la droite", brighter.1 == .top && abs(brighter.0 - 0.3) < 0.001)
+let dimmer = play([f(0.7, 0.98), f(0.6, 0.98), f(0.4, 0.98)])
+check("haut vers la gauche", dimmer.1 == .top && abs(dimmer.0 + 0.3) < 0.001)
+check("curseur qui descend depuis le haut ignoré",
+      play([f(0.5, 0.98), f(0.5, 0.85), f(0.6, 0.85), f(0.8, 0.85)]).1 == nil)
+check("coin du haut, mouvement vertical : côté",
+      play([f(0.98, 0.98), f(0.98, 0.9), f(0.98, 0.7)]).1 == .right)
+check("coin du haut, mouvement horizontal : haut",
+      play([f(0.98, 0.98), f(0.9, 0.98), f(0.8, 0.98)]).1 == .top)
+check("clavier désactivé : haut ignoré",
+      play([f(0.3, 0.98), f(0.5, 0.98), f(0.7, 0.98)], top: false).1 == nil)
 var counter = StepCounter()
 let first = counter.add(0.05, step: 0.1)
 let second = counter.add(0.07, step: 0.1)

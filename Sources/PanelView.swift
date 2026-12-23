@@ -53,8 +53,8 @@ struct PanelView: View {
     private var controls: some View {
         VStack(spacing: 10) {
             Card {
-                TrackpadArt(live: live, edgeWidth: model.edgeWidth,
-                            swapped: model.swapped, video: model.video)
+                TrackpadArt(live: live, edgeWidth: model.edgeWidth, swapped: model.swapped,
+                            video: model.video, keyboard: model.keyboardEdge)
             }
             if model.video && !model.canPressKeys {
                 permissionCard
@@ -74,7 +74,7 @@ struct PanelView: View {
         Card {
             HStack(alignment: .top, spacing: 10) {
                 GlassCircle(symbol: "lock.shield", size: 30)
-                Text("Pour avancer dans les vidéos et lire leur position, autorise Rebord dans Accessibilité. S'il y est déjà activé, retire-le avec « − » puis recommence.")
+                Text("Pour les vidéos, clique sur « Autoriser… » puis active Rebord dans la liste. À refaire après chaque mise à jour.")
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -106,6 +106,7 @@ struct PanelView: View {
                     .disabled(!model.video)
             }
             Card {
+                switchRow("Clavier sur le bord du haut", $model.keyboardEdge)
                 switchRow("Vidéo sur le bord du bas", $model.video)
                 switchRow("Position dans la vidéo YouTube", $model.showPosition)
                     .disabled(!model.video)

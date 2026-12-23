@@ -13,6 +13,7 @@ struct TrackpadArt: View {
     let edgeWidth: Double
     let swapped: Bool
     let video: Bool
+    let keyboard: Bool
 
     private static let width: CGFloat = 264
     private static let height: CGFloat = 162
@@ -30,7 +31,9 @@ struct TrackpadArt: View {
     }
 
     private func demo(at date: Date) -> Demo {
-        let edges: [TrackpadEdge] = video ? [.right, .left, .bottom] : [.right, .left]
+        var edges: [TrackpadEdge] = [.right, .left]
+        if keyboard { edges.append(.top) }
+        if video { edges.append(.bottom) }
         let time = date.timeIntervalSinceReferenceDate / 2.6
         let edge = edges[Int(time.truncatingRemainder(dividingBy: Double(edges.count)))]
         // Aller-retour fluide : 0, puis 1, puis 0.
@@ -41,6 +44,7 @@ struct TrackpadArt: View {
         case .left: return Demo(edge: edge, finger: CGPoint(x: inset, y: along))
         case .right: return Demo(edge: edge, finger: CGPoint(x: 1 - inset, y: along))
         case .bottom: return Demo(edge: edge, finger: CGPoint(x: along, y: inset * 1.5))
+        case .top: return Demo(edge: edge, finger: CGPoint(x: along, y: 1 - inset * 1.5))
         }
     }
 
@@ -52,6 +56,7 @@ struct TrackpadArt: View {
                 pad
                 band(.left, active: active == .left)
                 band(.right, active: active == .right)
+                if keyboard { band(.top, active: active == .top) }
                 if video { band(.bottom, active: active == .bottom) }
                 icons(active: active)
                 dot.position(x: finger.x * Self.width, y: (1 - finger.y) * Self.height)
@@ -94,6 +99,9 @@ struct TrackpadArt: View {
         case .bottom:
             size = CGSize(width: Self.width - 2 * side - 18, height: bottom)
             center = CGPoint(x: Self.width / 2, y: Self.height - bottom / 2 - 4)
+        case .top:
+            size = CGSize(width: Self.width - 2 * side - 18, height: bottom)
+            center = CGPoint(x: Self.width / 2, y: bottom / 2 + 4)
         }
         return Capsule()
             .fill(active ? Color.accentColor : Color.primary.opacity(0.16))
@@ -109,6 +117,11 @@ struct TrackpadArt: View {
             Image(systemName: kind(.right).symbol(for: 0.6))
                 .foregroundColor(tint(active == .right))
                 .position(x: Self.width - 46, y: Self.height / 2)
+            if keyboard {
+                Image(systemName: "keyboard")
+                    .foregroundColor(tint(active == .top))
+                    .position(x: Self.width / 2, y: 34)
+            }
             if video {
                 HStack(spacing: 18) {
                     Image(systemName: "gobackward")
@@ -138,6 +151,8 @@ struct TrackpadArt: View {
         switch edge {
         case .bottom:
             return "Bas : glisse à droite pour avancer la vidéo, à gauche pour reculer."
+        case .top:
+            return "Haut : glisse à droite pour éclairer le clavier, à gauche pour baisser."
         case .left, .right:
             let side = edge == .left ? "Gauche" : "Droite"
             let target = kind(edge) == .volume ? "le son" : "la luminosité"

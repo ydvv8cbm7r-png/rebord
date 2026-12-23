@@ -45,11 +45,11 @@ struct HUDView: View {
                     .foregroundColor(.secondary)
             }
             HStack(spacing: 9) {
-                Image(systemName: kind == .volume ? "speaker.fill" : "sun.min.fill")
+                Image(systemName: kind.endSymbols.low)
                     .font(.system(size: 11, weight: .semibold))
                     .frame(width: 16)
                 GlassTrack(value: value ?? 0)
-                Image(systemName: kind == .volume ? "speaker.wave.3.fill" : "sun.max.fill")
+                Image(systemName: kind.endSymbols.high)
                     .font(.system(size: 14, weight: .semibold))
                     .frame(width: 22)
             }

@@ -4,6 +4,7 @@ Mini-app pour la barre des menus du MacBook :
 
 - **bord droit** du trackpad, glisser vers le haut ou le bas : **volume** ;
 - **bord gauche** : **luminosité** de l'écran intégré ;
+- **bord du haut**, glisser à droite ou à gauche : **luminosité du clavier** ;
 - **bord du bas**, glisser à droite ou à gauche : **avancer ou reculer** dans une vidéo.
 
 Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple, apparaît à l'écran.
@@ -16,7 +17,7 @@ Rebord appuie sur les flèches ← et → à ta place (10 sauts par balayage com
 
 Sur YouTube, l'affichage montre aussi la position et la durée de la vidéo. Rebord lit pour cela la barre de lecture de la page avec l'autorisation Accessibilité. Dans Chrome et les navigateurs proches, il demande en plus au navigateur de décrire le contenu de ses pages, ce qui peut le ralentir un peu. Ce réglage se coupe dans l'onglet Réglages.
 
-macOS demande pour cela l'autorisation **Accessibilité** : bouton « Autoriser… » dans le panneau. Après chaque mise à jour, il faut la redonner : le script d'installation efface l'ancienne, qui ne vaut plus. Si elle est déjà activée et que rien ne bouge, retire Rebord de la liste avec « − » puis recommence.
+macOS demande pour cela l'autorisation **Accessibilité** : bouton « Autoriser… » dans le panneau, puis active Rebord dans la liste. Après chaque mise à jour, il faut la redonner, car l'ancienne ne vaut plus : le script d'installation et le bouton « Autoriser… » l'effacent avant de la redemander.
 
 ## Installer
 

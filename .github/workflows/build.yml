@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26-intel, xcode-27]
+        os: [macos-15-intel, macos-26-intel, macos-26, xcode-27]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -36,4 +36,17 @@ jobs:
           for _ in $(seq 1 40); do kill -0 $pid 2>/dev/null || break; sleep 0.5; done
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "::error::L'essai ne s'est pas terminé"; exit 1; fi
           wait $pid || { echo "::error::L'application a planté pendant l'essai"; exit 1; }
-          echo "::notice::$(grep SONDE essai.log)"
+          echo "::notice::$(grep SONDE essai.log | tr '\n' ' ')"
+      - name: Installation et autorisation
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          bash install.sh > installation.log 2>&1 || { echo "::error::Installation : $(tail -n 3 installation.log | tr '\n' ' ')"; exit 1; }
+          sleep 2; pkill -x Rebord || true; sleep 1
+          REBORD_SELFTEST=1 /Applications/Rebord.app/Contents/MacOS/Rebord > installee.log
+          # L'ancien script effaçait l'autorisation alors que l'app était supprimée.
+          rm -rf /Applications/Rebord.app
+          supprimee=$(tccutil reset Accessibility local.rebord.app 2>&1; echo "(code $?)")
+          cp -R build/Rebord.app /Applications/
+          presente=$(tccutil reset Accessibility local.rebord.app 2>&1; echo "(code $?)")
+          echo "::notice::SONDE install. $(grep SONDE installee.log | tr '\n' ' ') | app supprimée : $(echo $supprimee) | app en place : $(echo $presente) | avertissements : $(grep -c Attention installation.log)"

@@ -63,7 +63,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         case 1:
             _ = KeyboardLight.get()
             print("SONDE clavier : " + KeyboardLight.describe())
-            hud.show(.level(.volume, 0.6), at: .topRight); togglePanel()
+            let symbols = ["light.min", "light.max", "keyboard", "goforward", "gobackward", "lock.shield"]
+            let missing = symbols.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
+            print("SONDE symboles absents : " + (missing.isEmpty ? "aucun" : missing.joined(separator: ", ")))
+            print("SONDE effacement depuis l'app : code \(AppModel.forgetAccessibility())")
+            hud.show(.level(.keyboard, 0.4), at: .topRight); togglePanel()
         case 2: hud.show(.video(jumps: -2, position: sample), at: .top)
         case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
         case 4: hud.show(.needsPermission, at: .topRight)
@@ -110,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         gesture.edgeWidth = Float(model.edgeWidth)
         gesture.bottomEnabled = model.video
+        gesture.topEnabled = model.keyboardEdge
         let update = gesture.update(fingers)
         guard gesture.isSliding else { endSlide(); return }
 
@@ -125,16 +130,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
     }
 
-    /// Côtés : volume ou luminosité.
+    /// Côtés : volume ou luminosité. Haut : clavier.
     private func adjust(_ edge: TrackpadEdge, _ delta: Float) {
-        let kind: LevelKind = (edge == .right) != model.swapped ? .volume : .brightness
+        let side: LevelKind = (edge == .right) != model.swapped ? .volume : .brightness
+        let kind: LevelKind = edge == .top ? .keyboard : side
         lastJumps = 0  // une lecture vidéo en retard ne doit pas masquer ce niveau
-        if level == nil { level = kind == .volume ? Volume.get() : Brightness.get() }
+        if level == nil { level = kind.read() }
         guard let current = level else { show(.level(kind, nil)); return }
 
         let next = min(1, max(0, current + delta * Float(model.sensitivity)))
         level = next
-        let ok = next == current || (kind == .volume ? Volume.set(next) : Brightness.set(next))
+        let ok = next == current || kind.write(next)
         let value: Double? = ok ? Double(next) : nil
         model.record(kind, value)
         show(.level(kind, value))

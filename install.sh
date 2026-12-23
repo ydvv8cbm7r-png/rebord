@@ -18,11 +18,17 @@ pkill -x Rebord 2>/dev/null || true
 # Attend la fermeture de l'ancienne version avant d'ouvrir la nouvelle.
 for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Rebord >/dev/null || break; sleep 0.3; done
 rm -rf "$DEST/Rebord.app"
-# Après une recompilation, l'ancienne autorisation Accessibilité de Rebord ne
-# vaut plus. On l'efface (Rebord uniquement) pour pouvoir la redonner proprement.
-tccutil reset Accessibility local.rebord.app >/dev/null 2>&1 || true
 cp -R build/Rebord.app "$DEST/"
 touch "$DEST/Rebord.app"  # pour que le Finder relise l'icône
+# Après une recompilation, l'ancienne autorisation Accessibilité de Rebord reste
+# cochée mais ne vaut plus. On l'efface (Rebord uniquement) pour la redonner.
+# L'app doit être en place, sinon macOS ne la retrouve pas et n'efface rien.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$LSREGISTER" -f "$DEST/Rebord.app" >/dev/null 2>&1 || true
+if ! tccutil reset Accessibility local.rebord.app >/dev/null 2>&1; then
+  echo "Attention : l'ancienne autorisation n'a pas pu être effacée."
+  echo "Dans le panneau de Rebord, clique sur « Autoriser… » pour la redonner."
+fi
 open "$DEST/Rebord.app"
 echo "Installé dans $DEST. L'icône est dans la barre des menus."
 echo "Pour la vidéo : ouvre le panneau puis clique sur « Autoriser… »."
