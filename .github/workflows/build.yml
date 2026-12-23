@@ -60,3 +60,33 @@ jobs:
           cp -R build/Rebord.app /Applications/
           presente=$(tccutil reset Accessibility local.rebord.app 2>&1; echo "(code $?)")
           echo "::notice::SONDE install. $(grep SONDE installee.log | tr '\n' ' ') | app supprimée : $(echo $supprimee) | app en place : $(echo $presente) | avertissements : $(grep -c Attention installation.log)"
+      - name: Bouton « Mettre à jour », pour de vrai
+        if: matrix.os == 'xcode-27'
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          # Comme sur le Mac : la mise à jour ne dispose que des outils Apple.
+          sudo xcode-select --switch /Library/Developer/CommandLineTools
+          # Une app installée « en retard », lancée comme depuis le Finder, à qui l'on demande de se mettre à jour.
+          REBORD_COMMIT=ancien bash install.sh > installation.log 2>&1
+          pkill -x Rebord || true; sleep 2
+          open --env REBORD_MAJ=1 /Applications/Rebord.app
+          sleep 2; premier="$(pgrep -x Rebord || true)"
+          journal="$HOME/Library/Logs/Rebord-maj.log"
+          nouveau=""
+          for _ in $(seq 1 120); do
+            nouveau="$(pgrep -x Rebord || true)"
+            if [ -n "$nouveau" ] && [ "$nouveau" != "$premier" ]; then break; fi
+            nouveau=""
+            grep -q "^ECHEC " "$journal" 2>/dev/null && break
+            sleep 3
+          done
+          cat "$journal" || true
+          voulu="$(git ls-remote https://github.com/ydvv8cbm7r-png/rebord.git HEAD | cut -f1)"
+          installe="$(cat /Applications/Rebord.app/Contents/Resources/commit.txt)"
+          if [ -z "$premier" ] || [ -z "$nouveau" ] || [ "$installe" != "$voulu" ]; then
+            echo "::error::Mise à jour non faite (processus $premier puis $nouveau, installé $installe, attendu $voulu)."
+            exit 1
+          fi
+          echo "::notice::Mise à jour faite par l'app elle-même : relancée avec la dernière version."
+          pkill -x Rebord || true

@@ -34,7 +34,7 @@ Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`).
 
 ## Mettre à jour
 
-    git -C ~/rebord pull && bash ~/rebord/install.sh
+Dans le panneau de Rebord, en bas, clique sur **Mettre à jour**. L'app télécharge la dernière version de ce dépôt, la compile sur ton Mac, se remplace et redémarre ; compte une à deux minutes. En cas d'échec, l'ancienne version reste en place et le détail est dans `~/Library/Logs/Rebord-maj.log`.
 
 ## Désinstaller
 
@@ -42,7 +42,7 @@ Décoche « Ouvrir au démarrage », quitte Rebord (⌘Q), mets `Rebord.app` à 
 
 ## Vie privée
 
-Aucun appel réseau, aucune mesure d'audience, aucune mise à jour automatique. Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé. Seuls les réglages sont enregistrés.
+Aucune mesure d'audience, aucune mise à jour automatique. Un seul appel réseau, et seulement quand tu cliques sur « Mettre à jour » : le téléchargement depuis GitHub. Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé. Seuls les réglages sont enregistrés.
 
 ## Limites
 

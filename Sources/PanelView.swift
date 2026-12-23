@@ -5,6 +5,7 @@ import SwiftUI
 struct PanelView: View {
     @ObservedObject var model: AppModel
     let live: LiveTouch
+    @ObservedObject var updater: Updater
 
     /// L'icône lue dans l'app elle-même : la demander à macOS peut figer la fenêtre.
     private static let icon = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")
@@ -162,14 +163,44 @@ struct PanelView: View {
     }
 
     private var footer: some View {
-        HStack {
-            Text("Rebord \(version)")
-                .font(.caption2)
-                .foregroundColor(.secondary)
-            Spacer()
-            Button("Quitter") { NSApp.terminate(nil) }
-                .controlSize(.small)
-                .help("Pour relancer : Cmd + Espace, puis « Rebord »")
+        VStack(alignment: .leading, spacing: 6) {
+            updateStatus
+            HStack {
+                Text("Rebord \(version)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button("Mettre à jour") { updater.start() }
+                    .controlSize(.small)
+                    .disabled(updater.busy)
+                    .help("Installe la dernière version publiée sur GitHub")
+                Button("Quitter") { NSApp.terminate(nil) }
+                    .controlSize(.small)
+                    .help("Pour relancer : Cmd + Espace, puis « Rebord »")
+            }
+        }
+    }
+
+    /// Où en est la mise à jour.
+    @ViewBuilder private var updateStatus: some View {
+        switch updater.status {
+        case .idle:
+            EmptyView()
+        case .working(let step):
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(step).font(.caption)
+            }
+        case .upToDate:
+            Label("Tu as déjà la dernière version.", systemImage: "checkmark.circle.fill").font(.caption)
+        case .installed:
+            Label("Rebord \(version) vient d'être installé.", systemImage: "checkmark.circle.fill").font(.caption)
+        case .failed(let why):
+            HStack(alignment: .firstTextBaseline) {
+                Text(why).font(.caption).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Détail") { NSWorkspace.shared.open(updater.log) }.controlSize(.small)
+            }
         }
     }
 

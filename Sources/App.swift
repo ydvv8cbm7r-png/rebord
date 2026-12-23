@@ -5,7 +5,7 @@ import SwiftUI
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate, NSMenuItemValidation {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let live = LiveTouch()
     private let reader = VideoReader()
     private lazy var model = AppModel()
+    private lazy var updater = Updater()
     private lazy var hud = HUD()
     private lazy var popover = NSPopover()
     private var item: NSStatusItem!
@@ -46,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
 
-        let content = NSHostingController(rootView: PanelView(model: model, live: live))
+        let content = NSHostingController(rootView: PanelView(model: model, live: live, updater: updater))
         content.sizingOptions = .preferredContentSize
         popover.contentViewController = content
         popover.behavior = .transient // se ferme quand on clique ailleurs
@@ -63,9 +64,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
             selfTest()
-        } else if model.showDock && !launchedAtLogin {
+        } else if (model.showDock || updater.status == .installed) && !launchedAtLogin {
             showWindow()  // ouverte à la main ; au démarrage du Mac, elle reste discrète
         }
+        // Pour l'essai de la mise à jour : comme un clic sur « Mettre à jour ».
+        if ProcessInfo.processInfo.environment["REBORD_MAJ"] != nil { update() }
+    }
+
+    @objc private func update() {
+        showWindow()  // pour voir où elle en est
+        updater.start()
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(update) ? !updater.busy : true
     }
 
     // MARK: Fenêtre, Dock et menus
@@ -105,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func makeWindow() -> NSWindow {
-        let content = NSHostingController(rootView: PanelView(model: model, live: live))
+        let content = NSHostingController(rootView: PanelView(model: model, live: live, updater: updater))
         content.sizingOptions = .preferredContentSize
         let made = NSWindow(contentViewController: content)
         made.title = "Rebord"
@@ -162,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         add("Rebord", [
             entry("À propos de Rebord", #selector(showAbout), mine: true),
+            entry("Mettre à jour…", #selector(update), mine: true),
             .separator(),
             entry("Réglages…", #selector(showSettings), ",", mine: true),
             .separator(),
