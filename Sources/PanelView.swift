@@ -6,6 +6,10 @@ struct PanelView: View {
     @ObservedObject var model: AppModel
     let live: LiveTouch
 
+    /// L'icône lue dans l'app elle-même : la demander à macOS peut figer la fenêtre.
+    private static let icon = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")
+        .flatMap { NSImage(contentsOf: $0) } ?? NSImage()
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
@@ -28,10 +32,11 @@ struct PanelView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath))
+            Image(nsImage: Self.icon)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 42, height: 42)
+                .clipShape(RoundedRectangle(cornerRadius: 9.5, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text("Rebord").font(.system(size: 17, weight: .bold, design: .rounded))
                 Text(status)
