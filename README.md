@@ -9,6 +9,12 @@ Mini-app pour le MacBook, avec son icône dans le Dock et dans la barre des menu
 
 Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple, apparaît à l'écran.
 
+- **Réglage fin** : glisse doucement pour ajuster au pour cent près, vite pour toute la course.
+- **Sous le doigt** : une petite butée à 0 et à 100 %, et un cran à chaque saut de la vidéo. À 0 et 100 %, la barre de la bulle s'étire comme un élastique.
+- **Animations** : à chaque image de l'écran, soit 60 par seconde sur un MacBook Air et jusqu'à 120 sur un écran ProMotion.
+
+Le réglage fin et les crans se coupent dans l'onglet Réglages.
+
 Un clic sur l'icône du Dock ouvre la fenêtre de l'app ; un clic sur celle de la barre des menus déroule le même contenu en panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité de l'écran et de **luminosité du clavier**. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
 
 ## Comme une vraie app
