@@ -13,25 +13,30 @@ Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple
 - **Sous le doigt** : une petite butée à 0 et à 100 %, et un cran à chaque saut de la vidéo. À 0 et 100 %, la barre de la bulle s'étire comme un élastique.
 - **Animations** : à chaque image de l'écran, soit 60 par seconde sur un MacBook Air et jusqu'à 120 sur un écran ProMotion.
 
-Le réglage fin et les crans se coupent dans l'onglet Réglages.
+Le réglage fin et les crans se coupent dans son panneau.
 
-Un clic sur l'icône du Dock ouvre la fenêtre de l'app ; un clic sur celle de la barre des menus déroule le même contenu en panneau. L'onglet **Contrôles** montre un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité de l'écran et de **luminosité du clavier**. L'onglet **Réglages** permet de choisir la sensibilité, la largeur des bords, la vitesse de la vidéo, le sens des côtés, l'affichage à l'écran et l'ouverture au démarrage.
+Un clic sur l'icône du Dock ouvre la fenêtre de l'app ; un clic sur celle de la barre des menus déroule le même contenu en panneau, **même par-dessus une app en plein écran**. Quatre onglets :
+
+- **Contrôles** : un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité et de clavier ;
+- **Bords** : clique sur un bord du dessin et choisis ce qu'il règle (volume, lumière de l'écran, clavier, vidéo ou rien), puis la largeur des bords, la sensibilité et les vibrations ;
+- **Affichage** : la place de la bulle, l'encoche de Lucarne et le plein écran ;
+- **Général** : l'ouverture au démarrage, l'icône du Dock et la détection du trackpad.
 
 ## Comme une vraie app
 
-Rebord a sa fenêtre, ses menus (À propos, Réglages ⌘,, Fermer ⌘W, Quitter ⌘Q) et son icône dans le Dock. Pour l'y laisser en permanence : clic droit sur l'icône, **Options**, **Garder dans le Dock**. Pour un raccourci sur le Bureau : dans le dossier Applications, fais glisser Rebord sur le Bureau en maintenant ⌥ et ⌘. L'icône du Dock se masque dans l'onglet Réglages.
+Rebord a sa fenêtre, ses menus (À propos, Réglages ⌘,, Fermer ⌘W, Quitter ⌘Q) et son icône dans le Dock. Pour l'y laisser en permanence : clic droit sur l'icône, **Options**, **Garder dans le Dock**. Pour un raccourci sur le Bureau : dans le dossier Applications, fais glisser Rebord sur le Bureau en maintenant ⌥ et ⌘. L'icône du Dock se masque dans son panneau.
 
-En **plein écran** (vidéo, jeu), le volume se règle sans bulle à l'écran. Cela se coupe dans l'onglet Réglages.
+En **plein écran** (vidéo, jeu), le volume se règle sans bulle à l'écran. Cela se coupe dans son panneau.
 
 ## Avec Lucarne
 
-Quand [Lucarne](https://github.com/ydvv8cbm7r-png/lucarne) (0.5 ou plus) est ouverte, le volume, la luminosité, le clavier et la vidéo s'affichent **dans l'encoche** au lieu de la bulle de Rebord. La bulle revient quand l'encoche ne peut pas les montrer (Lucarne fermée ou ouverte en grand, plein écran). L'interrupteur « Dans l'encoche de Lucarne » est dans l'onglet Réglages.
+Quand [Lucarne](https://github.com/ydvv8cbm7r-png/lucarne) (0.5 ou plus) est ouverte, le volume, la luminosité, le clavier et la vidéo s'affichent **dans l'encoche** au lieu de la bulle de Rebord. La bulle revient quand l'encoche ne peut pas les montrer (Lucarne fermée ou ouverte en grand, plein écran). L'interrupteur « Dans l'encoche de Lucarne » est dans son panneau.
 
 ## Vidéo
 
 Rebord appuie sur les flèches ← et → à ta place (10 sauts par balayage complet, réglable). Ça marche dans les lecteurs où ces flèches font avancer et reculer (YouTube, Netflix…), quand la vidéo est au premier plan. Le lecteur décide de la durée de chaque saut.
 
-Sur YouTube, l'affichage montre aussi la position et la durée de la vidéo. Rebord lit pour cela la barre de lecture de la page avec l'autorisation Accessibilité. Dans Chrome et les navigateurs proches, il demande en plus au navigateur de décrire le contenu de ses pages, ce qui peut le ralentir un peu. Ce réglage se coupe dans l'onglet Réglages.
+Sur YouTube, l'affichage montre aussi la position et la durée de la vidéo. Rebord lit pour cela la barre de lecture de la page avec l'autorisation Accessibilité. Dans Chrome et les navigateurs proches, il demande en plus au navigateur de décrire le contenu de ses pages, ce qui peut le ralentir un peu. Ce réglage se coupe dans son panneau.
 
 macOS demande pour cela l'autorisation **Accessibilité** : bouton « Autoriser… » dans le panneau, puis active Rebord dans la liste. Après chaque mise à jour, il faut la redonner, car l'ancienne ne vaut plus : le script d'installation et le bouton « Autoriser… » l'effacent avant de la redemander.
 
@@ -44,7 +49,7 @@ Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`).
 
 ## Mettre à jour
 
-Dans le panneau de Rebord, en bas, clique sur **Mettre à jour**. L'app télécharge la dernière version de ce dépôt, la compile sur ton Mac, se remplace et redémarre ; compte une à deux minutes. En cas d'échec, l'ancienne version reste en place et le détail est dans `~/Library/Logs/Rebord-maj.log`.
+Dans le panneau de Rebord, clique sur la flèche en haut à droite. L'app télécharge la dernière version de ce dépôt, la compile sur ton Mac, se remplace et redémarre ; compte une à deux minutes. En cas d'échec, l'ancienne version reste en place et le détail est dans `~/Library/Logs/Rebord-maj.log`.
 
 ## Désinstaller
 

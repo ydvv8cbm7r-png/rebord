@@ -89,17 +89,6 @@ jobs:
 
           pkill -x Lucarne || true; sleep 1
 
-          # Le panneau par-dessus une app en vrai plein écran, comme Safari.
-          xcrun swiftc -swift-version 5 lucarne/.github/essai/outils.swift -o outils
-          mkdir -p Natif.app/Contents/MacOS && cp outils Natif.app/Contents/MacOS/Natif
-          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Natif</string><key>CFBundleIdentifier</key><string>local.rebord.essai.natif</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > Natif.app/Contents/Info.plist
-          codesign --force --sign - Natif.app
-          open -n Natif.app --args natif 90
-          REBORD_PLEIN=1 REBORD_APERCUS="$RUNNER_TEMP/apercus" build/Rebord.app/Contents/MacOS/Rebord > plein.log 2>&1 || true
-          cat plein.log; pkill -x Natif || true; sleep 3
-          [ "$(grep -c ' : visible' plein.log)" = 2 ] || { echo "::error::Panneau invisible en plein écran : $(tr '\n' ' ' < plein.log)"; exit 1; }
-          echo "::notice::Panneau visible par-dessus une app en plein écran."
-
           REBORD_LIAISON=1 build/Rebord.app/Contents/MacOS/Rebord > seul.log 2>&1
           echo "Journal de Lucarne :"; cat "$journal"
           echo "Avec Lucarne :"; cat liaison.log
@@ -122,6 +111,23 @@ jobs:
             base64 -i "$image" | fold -w 200
             echo "FIN"
           done
+      - name: Panneau par-dessus une app en plein écran
+        if: matrix.os == 'xcode-27'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          [ -d lucarne ] || git clone -q --depth 1 --branch "$GITHUB_REF_NAME" https://github.com/ydvv8cbm7r-png/lucarne.git lucarne 2>/dev/null \
+            || git clone -q --depth 1 https://github.com/ydvv8cbm7r-png/lucarne.git lucarne
+          xcrun swiftc -swift-version 5 lucarne/.github/essai/outils.swift -o outils
+          mkdir -p Natif.app/Contents/MacOS "$RUNNER_TEMP/apercus" && cp outils Natif.app/Contents/MacOS/Natif
+          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Natif</string><key>CFBundleIdentifier</key><string>local.rebord.essai.natif</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > Natif.app/Contents/Info.plist
+          codesign --force --sign - Natif.app
+          open -n Natif.app --args natif 110; sleep 8
+          REBORD_PLEIN=1 REBORD_APERCUS="$RUNNER_TEMP/apercus" build/Rebord.app/Contents/MacOS/Rebord > plein.log 2>&1 || true
+          cat plein.log; pkill -x Natif || true
+          if grep -q "plein écran de macOS : false" plein.log; then echo "::warning::Cette machine ne passe pas en plein écran : non essayé."; exit 0; fi
+          [ "$(grep -c ' : visible' plein.log)" = 2 ] || { echo "::error::Panneau invisible en plein écran : $(tr '\n' ' ' < plein.log)"; exit 1; }
+          echo "::notice::Panneau visible par-dessus une app en vrai plein écran."; sleep 3
       - name: Bouton « Mettre à jour », pour de vrai
         # Aussi sur un Mac Intel : les Mac arm64 de GitHub ne sont pas toujours disponibles.
         if: matrix.os == 'xcode-27' || matrix.os == 'macos-26-intel'
