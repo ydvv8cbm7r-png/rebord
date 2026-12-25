@@ -128,12 +128,28 @@ struct PanelView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .disabled(!model.showHUD)
+                notchRows
                 switchRow("Ouvrir au démarrage", Binding(get: { model.openAtLogin },
                                                          set: { model.setOpenAtLogin($0) }))
-                switchRow("Icône dans le Dock", $model.showDock)
-                Button("Redétecter le trackpad") { model.redetect() }
-                    .controlSize(.small)
+                // Groupés : une carte accepte dix éléments au plus avec d'anciens outils.
+                Group {
+                    switchRow("Icône dans le Dock", $model.showDock)
+                    Button("Redétecter le trackpad") { model.redetect() }
+                        .controlSize(.small)
+                }
             }
+        }
+    }
+
+    private var notchRows: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            switchRow("Dans l'encoche de Lucarne", $model.useNotch)
+            Text(model.notchRunning
+                 ? "Lucarne est ouverte : les réglages s'affichent dans son encoche."
+                 : "Avec Lucarne ouverte, les réglages vont dans l'encoche plutôt que dans la bulle.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

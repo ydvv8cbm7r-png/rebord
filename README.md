@@ -17,6 +17,10 @@ Rebord a sa fenêtre, ses menus (À propos, Réglages ⌘,, Fermer ⌘W, Quitter
 
 En **plein écran** (vidéo, jeu), le volume se règle sans bulle à l'écran. Cela se coupe dans l'onglet Réglages.
 
+## Avec Lucarne
+
+Quand [Lucarne](https://github.com/ydvv8cbm7r-png/lucarne) (0.5 ou plus) est ouverte, le volume, la luminosité, le clavier et la vidéo s'affichent **dans l'encoche** au lieu de la bulle de Rebord. La bulle revient quand l'encoche ne peut pas les montrer (Lucarne fermée ou ouverte en grand, plein écran). L'interrupteur « Dans l'encoche de Lucarne » est dans l'onglet Réglages.
+
 ## Vidéo
 
 Rebord appuie sur les flèches ← et → à ta place (10 sauts par balayage complet, réglable). Ça marche dans les lecteurs où ces flèches font avancer et reculer (YouTube, Netflix…), quand la vidéo est au premier plan. Le lecteur décide de la durée de chaque saut.

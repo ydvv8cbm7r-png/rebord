@@ -107,6 +107,7 @@ struct HUDView: View {
 final class HUD: NSObject {
     private let model = HUDModel()
     private lazy var panel: NSPanel = makePanel()
+    private(set) var isVisible = false
 
     func show(_ content: HUDContent, at position: HUDPosition) {
         model.content = content
@@ -126,12 +127,23 @@ final class HUD: NSObject {
             self.panel.animator().alphaValue = 1
         }
         panel.orderFrontRegardless()
+        isVisible = true
 
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hide), object: nil)
         perform(#selector(hide), with: nil, afterDelay: 1.4, inModes: [.common])
     }
 
+    /// Efface tout de suite la bulle : l'encoche de Lucarne affiche à sa place.
+    func dismiss() {
+        guard isVisible else { return }
+        isVisible = false
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hide), object: nil)
+        panel.alphaValue = 0
+        panel.orderOut(nil)
+    }
+
     @objc private func hide() {
+        isVisible = false
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             self.panel.animator().alphaValue = 0

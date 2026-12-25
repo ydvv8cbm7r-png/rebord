@@ -7,6 +7,15 @@ import ServiceManagement
 enum LevelKind {
     case volume, brightness, keyboard
 
+    /// Nom annoncé à Lucarne.
+    var tag: String {
+        switch self {
+        case .volume: return "volume"
+        case .brightness: return "brightness"
+        case .keyboard: return "keyboard"
+        }
+    }
+
     var title: String {
         switch self {
         case .volume: return "Volume"
@@ -101,6 +110,9 @@ final class AppModel: ObservableObject {
     @Published var hudPosition = HUDPosition.topRight {
         didSet { defaults.set(hudPosition.rawValue, forKey: "hudPosition") }
     }
+    /// Lucarne ouverte : les réglages s'affichent dans son encoche, pas dans la bulle.
+    @Published var useNotch = true { didSet { defaults.set(!useNotch, forKey: "noNotch") } }
+    @Published private(set) var notchRunning = false
 
     @Published private(set) var volume: Double? = nil
     @Published private(set) var brightness: Double? = nil
@@ -129,6 +141,7 @@ final class AppModel: ObservableObject {
         quietFullScreen = !defaults.bool(forKey: "noQuietFullScreen")
         hudPosition = (defaults.object(forKey: "hudPosition") as? Int)
             .flatMap(HUDPosition.init(rawValue:)) ?? .topRight
+        useNotch = !defaults.bool(forKey: "noNotch")
     }
 
     func level(_ kind: LevelKind) -> Double? {
@@ -160,6 +173,7 @@ final class AppModel: ObservableObject {
         }
         openAtLogin = SMAppService.mainApp.status == .enabled
         canPressKeys = AXIsProcessTrusted()
+        notchRunning = NotchLink.running
     }
 
     /// Retire la ligne de Rebord, et elle seule, de la liste Accessibilité.

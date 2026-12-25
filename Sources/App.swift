@@ -62,7 +62,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         model.dockChanged = { [weak self] in
             self?.perform(#selector(AppDelegate.applyDockPolicy), with: nil, afterDelay: 0, inModes: [.common])
         }
-        if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
+        if ProcessInfo.processInfo.environment["REBORD_LIAISON"] != nil {
+            linkTest()
+        } else if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
             selfTest()
         } else if (model.showDock || updater.status == .installed) && !launchedAtLogin {
             showWindow()  // ouverte à la main ; au démarrage du Mac, elle reste discrète
@@ -193,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
             .credits: NSAttributedString(
-                string: "Volume, luminosité, clavier et vidéo depuis les bords du trackpad.",
+                string: "Volume, luminosité, clavier et vidéo depuis les bords du trackpad. Avec Lucarne, dans l'encoche.",
                 attributes: [.font: NSFont.systemFont(ofSize: 11),
                              .foregroundColor: NSColor.secondaryLabelColor])
         ])
@@ -243,6 +245,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         default: NSApp.terminate(nil); return
         }
         perform(#selector(selfTest), with: nil, afterDelay: 0.7)
+    }
+
+    /// Essai avec Lucarne : des réglages comme pendant un glissement, puis on quitte.
+    @objc private func linkTest() {
+        if testStep == 0 { setvbuf(stdout, nil, _IONBF, 0) }
+        testStep += 1
+        if testStep > 20 {
+            NSApp.terminate(nil)
+            return
+        }
+        if testStep <= 10 {
+            show(.level(.brightness, 0.6))
+        } else {
+            show(.video(jumps: 3, position: VideoPosition(current: 65, duration: 600)))
+        }
+        if testStep == 2 || testStep == 12 {
+            print("SONDE liaison prête : \(NotchLink.ready()), bulle affichée : \(hud.isVisible)")
+        }
+        perform(#selector(linkTest), with: nil, afterDelay: 0.3)
     }
 
     func applicationWillTerminate(_ notification: Notification) { trackpad.stop() }
@@ -327,7 +348,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             videoPosition = known
         }
         show(.video(jumps: jumps, position: videoPosition))
-        if model.showPosition && model.showHUD { schedulePositionRead() }
+        if model.showPosition && (model.showHUD || (model.useNotch && NotchLink.ready())) {
+            schedulePositionRead()
+        }
     }
 
     /// Relit la position un instant après les flèches, une lecture à la fois.
@@ -371,6 +394,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func show(_ content: HUDContent) {
         // En plein écran, le son se règle sans rien poser sur la vidéo.
         if case .level(.volume, _) = content, model.quietFullScreen, FullScreen.onBuiltInScreen() { return }
+        // Lucarne ouverte et prête : son encoche montre le réglage à la place de la bulle.
+        if model.useNotch && NotchLink.ready() && NotchLink.send(content) {
+            hud.dismiss()
+            return
+        }
         if model.showHUD {
             hud.show(content, at: model.hudPosition)
             return
