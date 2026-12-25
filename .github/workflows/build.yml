@@ -88,6 +88,18 @@ jobs:
           wait $pid
 
           pkill -x Lucarne || true; sleep 1
+
+          # Le panneau par-dessus une app en vrai plein écran, comme Safari.
+          xcrun swiftc -swift-version 5 lucarne/.github/essai/outils.swift -o outils
+          mkdir -p Natif.app/Contents/MacOS && cp outils Natif.app/Contents/MacOS/Natif
+          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Natif</string><key>CFBundleIdentifier</key><string>local.rebord.essai.natif</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > Natif.app/Contents/Info.plist
+          codesign --force --sign - Natif.app
+          open -n Natif.app --args natif 45
+          REBORD_PLEIN=1 REBORD_APERCUS="$RUNNER_TEMP/apercus" build/Rebord.app/Contents/MacOS/Rebord > plein.log 2>&1 || true
+          cat plein.log; pkill -x Natif || true; sleep 3
+          [ "$(grep -c ' : visible' plein.log)" = 2 ] || { echo "::error::Panneau invisible en plein écran : $(tr '\n' ' ' < plein.log)"; exit 1; }
+          echo "::notice::Panneau visible par-dessus une app en plein écran."
+
           REBORD_LIAISON=1 build/Rebord.app/Contents/MacOS/Rebord > seul.log 2>&1
           echo "Journal de Lucarne :"; cat "$journal"
           echo "Avec Lucarne :"; cat liaison.log

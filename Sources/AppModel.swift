@@ -77,7 +77,48 @@ func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
 enum HUDPosition: Int { case topRight, top, bottom }
 
 /// Onglet affiché dans le panneau.
-enum PanelTab { case controls, settings }
+enum PanelTab: Hashable { case controls, edges, display, general }
+
+extension EdgeAction {
+    var name: String {
+        switch self {
+        case .volume: return "Volume"
+        case .brightness: return "Lumière"
+        case .keyboard: return "Clavier"
+        case .video: return "Vidéo"
+        case .none: return "Rien"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .volume: return "speaker.wave.2.fill"
+        case .brightness: return "sun.max.fill"
+        case .keyboard: return "keyboard"
+        case .video: return "goforward"
+        case .none: return "nosign"
+        }
+    }
+    /// Le niveau réglé, pour ce qui en est un.
+    var level: LevelKind? {
+        switch self {
+        case .volume: return .volume
+        case .brightness: return .brightness
+        case .keyboard: return .keyboard
+        case .video, .none: return nil
+        }
+    }
+}
+
+extension TrackpadEdge {
+    var title: String {
+        switch self {
+        case .left: return "Bord gauche"
+        case .right: return "Bord droit"
+        case .top: return "Bord du haut"
+        case .bottom: return "Bord du bas"
+        }
+    }
+}
 
 /// Réglages de l'app et niveaux affichés dans le panneau.
 /// Chaque réglage est enregistré dès qu'il change.
@@ -85,19 +126,24 @@ enum PanelTab { case controls, settings }
 final class AppModel: ObservableObject {
     private let defaults = UserDefaults.standard
 
-    // Les clés « disabled » et « swapped » viennent de la version 0.1.
     @Published var enabled = true { didSet { defaults.set(!enabled, forKey: "disabled") } }
-    @Published var swapped = false { didSet { defaults.set(swapped, forKey: "swapped") } }
+    /// Ce que règle chaque bord.
+    @Published var actions = EdgeAction.usual {
+        didSet {
+            let saved = actions.map { ($0.key.rawValue, $0.value.rawValue) }
+            defaults.set(Dictionary(uniqueKeysWithValues: saved), forKey: "edges")
+        }
+    }
+    /// Le bord choisi dans l'onglet Bords.
+    @Published var selectedEdge = TrackpadEdge.right
+    /// Un bord au moins fait avancer la vidéo.
+    var video: Bool { actions.values.contains(.video) }
     /// Variation du niveau pour une course complète du trackpad (1.25 = 125 %).
     @Published var sensitivity = 1.25 { didSet { defaults.set(sensitivity, forKey: "sensitivity") } }
     /// Largeur de la zone de départ, en part de la largeur du trackpad.
     @Published var edgeWidth = 0.05 { didSet { defaults.set(edgeWidth, forKey: "edgeWidth") } }
     /// Icône dans le Dock, comme une app classique.
     @Published var showDock = true { didSet { defaults.set(!showDock, forKey: "noDock"); dockChanged() } }
-    /// Luminosité du clavier avec le bord du haut.
-    @Published var keyboardEdge = true { didSet { defaults.set(!keyboardEdge, forKey: "noKeyboardEdge") } }
-    /// Avancer et reculer dans les vidéos avec le bord du bas.
-    @Published var video = true { didSet { defaults.set(!video, forKey: "noVideo") } }
     /// Nombre de pressions de flèche pour un balayage de toute la largeur.
     @Published var videoSteps = 10.0 { didSet { defaults.set(videoSteps, forKey: "videoBalance") } }
     /// Afficher la position dans la vidéo (YouTube).
@@ -129,16 +175,18 @@ final class AppModel: ObservableObject {
 
     /// Fourni par l'application.
     var redetect: () -> Void = {}
+    var tryHUD: () -> Void = {}
     var dockChanged: () -> Void = {}
 
     init() {
         enabled = !defaults.bool(forKey: "disabled")
-        swapped = defaults.bool(forKey: "swapped")
+        actions = EdgeAction.restore(defaults.dictionary(forKey: "edges") as? [String: String],
+                                     swapped: defaults.bool(forKey: "swapped"),
+                                     keyboard: !defaults.bool(forKey: "noKeyboardEdge"),
+                                     video: !defaults.bool(forKey: "noVideo"))
         sensitivity = defaults.object(forKey: "sensitivity") as? Double ?? 1.25
         edgeWidth = defaults.object(forKey: "edgeWidth") as? Double ?? 0.05
         showDock = !defaults.bool(forKey: "noDock")
-        keyboardEdge = !defaults.bool(forKey: "noKeyboardEdge")
-        video = !defaults.bool(forKey: "noVideo")
         videoSteps = defaults.object(forKey: "videoBalance") as? Double ?? 10.0
         showPosition = !defaults.bool(forKey: "noPosition")
         showHUD = !defaults.bool(forKey: "hideHUD")

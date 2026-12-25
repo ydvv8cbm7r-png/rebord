@@ -6,8 +6,8 @@ func play(_ frames: [[Finger]], width: Float = 0.05, bottom: Bool = true,
           top: Bool = true) -> (Float, TrackpadEdge?) {
     var g = EdgeGesture(), total: Float = 0, edge: TrackpadEdge?
     g.edgeWidth = width
-    g.bottomEnabled = bottom
-    g.topEnabled = top
+    if !bottom { g.enabled.remove(.bottom) }
+    if !top { g.enabled.remove(.top) }
     for frame in frames { if let m = g.update(frame) { total += m.delta; edge = m.edge } }
     return (total, edge)
 }
@@ -87,4 +87,15 @@ check("doigt lent : réglage fin", abs(gain(speed: 0.05, rate: 120) - FineTouch.
 check("doigt rapide : toute la course", gain(speed: 1.2, rate: 120) == 1)
 check("entre les deux : progressif", gain(speed: 0.3, rate: 120) > FineTouch.finest && gain(speed: 0.3, rate: 120) < 1)
 check("même réglage quelle que soit la cadence", abs(gain(speed: 0.3, rate: 60) - gain(speed: 0.3, rate: 120)) < 0.01)
+// Le rôle de chaque bord.
+var free = EdgeGesture()
+free.enabled = [.left, .top, .bottom]
+var used = false
+for frame in [f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.5), f(0.98, 0.7)] { if free.update(frame) != nil { used = true } }
+check("un bord sans rôle est ignoré", !used)
+let before = EdgeAction.restore(nil, swapped: true, keyboard: false, video: true)
+check("anciens réglages repris", before == [.right: .brightness, .left: .volume, .top: EdgeAction.none, .bottom: .video])
+check("première ouverture : bords d'origine", EdgeAction.restore(nil, swapped: false, keyboard: true, video: true) == EdgeAction.usual)
+check("choix enregistrés relus", EdgeAction.restore(["right": "video", "top": "inconnu"], swapped: true, keyboard: true, video: true)
+      == [.right: .video, .left: .brightness, .top: .keyboard, .bottom: .video])
 if failures > 0 { fatalError("\(failures) test(s) en échec") }

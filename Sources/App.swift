@@ -5,7 +5,7 @@ import SwiftUI
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate, NSMenuItemValidation {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private lazy var model = AppModel()
     private lazy var updater = Updater()
     private lazy var hud = HUD()
-    private lazy var popover = NSPopover()
+    private lazy var drop = DropPanel(size: PanelView.size, PanelView(model: model, live: live, updater: updater))
     private var item: NSStatusItem!
     private var window: NSWindow?      // la fenêtre de l'app, créée à la première ouverture
     private var gesture = EdgeGesture()
@@ -49,12 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         item.button?.imagePosition = .imageLeading
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
-
-        let content = NSHostingController(rootView: PanelView(model: model, live: live, updater: updater))
-        content.sizingOptions = .preferredContentSize
-        popover.contentViewController = content
-        popover.behavior = .transient // se ferme quand on clique ailleurs
-        popover.delegate = self
+        drop.changed = { [weak self] in self?.updateLive() }
+        model.tryHUD = { [weak self] in
+            guard let self = self else { return }
+            self.hud.show(.level(.volume, self.model.volume ?? 0.6), at: self.model.hudPosition)
+        }
 
         model.redetect = { [weak self] in self?.restartTrackpad() }
         Trackpad.onFrame = { [weak self] fingers in self?.handle(fingers) }
@@ -67,6 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         if ProcessInfo.processInfo.environment["REBORD_LIAISON"] != nil {
             linkTest()
+        } else if ProcessInfo.processInfo.environment["REBORD_PLEIN"] != nil {
+            rehearseFullScreen()
         } else if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
             selfTest()
         } else if (model.showDock || updater.status == .installed) && !launchedAtLogin {
@@ -104,7 +105,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// La vraie fenêtre de l'app : même contenu que le panneau de la barre des menus.
     @objc private func showWindow() {
         trace("fenêtre : ouverture")
-        if popover.isShown { popover.performClose(nil) }
+        // Par-dessus une app en plein écran, macOS ne montrerait pas la fenêtre : le panneau, si.
+        if FullScreen.onBuiltInScreen(), let screen = NSScreen.main ?? NSScreen.screens.first {
+            model.refresh()
+            let top = NSRect(x: screen.frame.midX, y: screen.frame.maxY - max(24, screen.safeAreaInsets.top), width: 0, height: 0)
+            drop.show(under: top, on: screen)
+            return
+        }
+        drop.close()
         let shown = window ?? makeWindow()
         window = shown
         trace("fenêtre : créée")
@@ -122,11 +130,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func makeWindow() -> NSWindow {
-        let content = NSHostingController(rootView: PanelView(model: model, live: live, updater: updater))
+        let content = NSHostingController(rootView: PanelView(model: model, live: live, updater: updater, inWindow: true)
+            .frame(height: min(PanelView.size.height + 14, (NSScreen.main?.visibleFrame.height ?? 800) - 40))
+            .ignoresSafeArea())
         content.sizingOptions = .preferredContentSize
         let made = NSWindow(contentViewController: content)
         made.title = "Rebord"
-        made.styleMask = [.titled, .closable, .miniaturizable]
+        made.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        made.isMovableByWindowBackground = false   // on glisse sur les curseurs, pas sur la fenêtre
+        made.collectionBehavior = [.moveToActiveSpace]     // elle vient à toi, pas l'inverse
         made.titleVisibility = .hidden
         made.titlebarAppearsTransparent = true
         made.isReleasedWhenClosed = false
@@ -149,17 +161,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func windowDidBecomeKey(_ notification: Notification) { model.refresh() }
 
-    func windowDidChangeOcclusionState(_ notification: Notification) { updateLive(popover: popover.isShown) }
+    func windowDidChangeOcclusionState(_ notification: Notification) { updateLive() }
 
     func windowWillClose(_ notification: Notification) {
-        live.panelOpen = popover.isShown
+        live.panelOpen = drop.isShown
         live.finger = nil
         live.edge = nil
     }
 
     /// Le dessin du trackpad ne s'anime que s'il est visible, pour ménager la batterie.
-    private func updateLive(popover shown: Bool) {
-        live.panelOpen = shown || window?.occlusionState.contains(.visible) == true
+    private func updateLive() {
+        live.panelOpen = drop.isShown || window?.occlusionState.contains(.visible) == true
         if !live.panelOpen {
             live.finger = nil
             live.edge = nil
@@ -216,7 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     @objc private func showSettings() {
-        model.tab = .settings
+        model.tab = .edges
         showWindow()
     }
 
@@ -231,7 +243,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             _ = KeyboardLight.get()
             print("SONDE clavier : " + KeyboardLight.describe())
             print("SONDE plein écran sur le bureau d'essai : \(FullScreen.onBuiltInScreen())")
-            let symbols = ["light.min", "light.max", "keyboard", "goforward", "gobackward", "lock.shield"]
+            let symbols = ["light.min", "light.max", "keyboard", "goforward", "gobackward", "lock.shield",
+                           "slider.horizontal.3", "hand.draw.fill", "macwindow", "gearshape.fill", "doc.text", "arrow.down.circle",
+                           "power", "lock.shield.fill", "arrow.left.and.right", "dial.medium.fill", "scope", "hand.tap.fill", "eye.fill",
+                           "menubar.rectangle", "play.rectangle.fill", "clock.fill", "dock.rectangle",
+                           "rectangle.and.hand.point.up.left.fill", "speaker.wave.2.fill", "sun.max.fill", "nosign"]
             let missing = symbols.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
             print("SONDE symboles absents : " + (missing.isEmpty ? "aucun" : missing.joined(separator: ", ")))
             AppModel.forgetAccessibility { code in print("SONDE effacement depuis l'app : code \(code)") }
@@ -239,9 +255,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         case 2:
             print("SONDE écran à \(RateHold.best(NSScreen.main)) images par seconde au plus")
             hud.show(.video(jumps: -2, position: sample), at: .top)
-        case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
-        case 4: hud.show(.needsPermission, at: .topRight)
+        case 3: 
+            hud.show(.video(jumps: 2, position: nil), at: .bottom)
+            print("SONDE panneau déroulé : \(drop.isShown && drop.isOnScreen)")
+            photograph("4-panneau-controles")
+            model.tab = .edges
+        case 4:
+            photograph("5-panneau-bords")
+            hud.show(.needsPermission, at: .topRight)
+            model.tab = .display
         case 5:
+            photograph("6-panneau-affichage")
             model.tab = .controls
             _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)  // comme un clic dans le Dock
         case 6:
@@ -251,7 +275,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             let docked = NSApp.activationPolicy() == .regular
             print("SONDE fenêtre : \(Int(size.width))×\(Int(size.height)) sur un écran haut de \(Int(screen))")
             print("SONDE fenêtre visible \(seen), Dock \(docked), menus \(NSApp.mainMenu?.items.count ?? 0)")
-            model.tab = .settings  // plus haut : la fenêtre doit rester entière
+            photograph("7-fenetre")
+            model.tab = .general
         case 7:
             if let window = window, let visible = window.screen?.visibleFrame {
                 print("SONDE réglages : \(Int(window.frame.width))×\(Int(window.frame.height)), entière à l'écran \(visible.contains(window.frame))")
@@ -306,19 +331,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     func applicationWillTerminate(_ notification: Notification) { trackpad.stop() }
 
     @objc private func togglePanel() {
-        if popover.isShown {
-            popover.performClose(nil)
-            return
-        }
-        guard let button = item.button else { return }
+        if drop.isShown { drop.close(); return }
+        guard let button = item.button, let host = button.window,
+              let screen = host.screen ?? NSScreen.main else { return }
         model.refresh()
-        live.panelOpen = true
-        NSApp.activate(ignoringOtherApps: true)
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        drop.show(under: host.convertToScreen(button.convert(button.bounds, to: nil)), on: screen, from: host)
     }
 
-    func popoverDidClose(_ notification: Notification) { updateLive(popover: false) }
+    /// Essai : dès qu'une app est en plein écran, comme un clic sur l'icône, puis dans le Dock.
+    private func rehearseFullScreen() {
+        setvbuf(stdout, nil, _IONBF, 0)
+        Task { [weak self] in
+            for _ in 0..<240 where !FullScreen.onBuiltInScreen() { try? await Task.sleep(nanoseconds: 250_000_000) }
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard let self = self else { return }
+            self.togglePanel()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            print("SONDE plein écran, par l'icône : \(self.drop.isOnScreen ? "visible" : "invisible")")
+            self.photograph("8-plein-ecran")
+            self.drop.close()
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            self.showWindow()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            print("SONDE plein écran, par les réglages : \(self.drop.isOnScreen ? "visible" : "invisible")")
+            NSApp.terminate(nil)
+        }
+    }
 
     @objc private func restartTrackpad() {
         gesture.reset()
@@ -336,8 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             return
         }
         gesture.edgeWidth = Float(model.edgeWidth)
-        gesture.bottomEnabled = model.video
-        gesture.topEnabled = model.keyboardEdge
+        gesture.enabled = Set(model.actions.filter { $0.value != EdgeAction.none }.keys)
         let update = gesture.update(fingers)
         guard gesture.isSliding else { endSlide(); return }
 
@@ -346,17 +383,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if let pointer = pointer { CGWarpMouseCursorPosition(pointer) }
 
         guard let move = update else { return }
-        if move.edge == .bottom {
+        let action = model.actions[move.edge] ?? EdgeAction.none
+        if action == .video {
             scrub(move.delta)
-        } else {
-            adjust(move.edge, move.delta)
+        } else if let kind = action.level {
+            adjust(kind, move.delta)
         }
     }
 
-    /// Côtés : volume ou luminosité. Haut : clavier.
-    private func adjust(_ edge: TrackpadEdge, _ delta: Float) {
-        let side: LevelKind = (edge == .right) != model.swapped ? .volume : .brightness
-        let kind: LevelKind = edge == .top ? .keyboard : side
+    /// Volume, luminosité de l'écran ou du clavier.
+    private func adjust(_ kind: LevelKind, _ delta: Float) {
         lastJumps = 0  // une lecture vidéo en retard ne doit pas masquer ce niveau
         if level == nil { level = kind.read() }
         guard let current = level else { show(.level(kind, nil)); return }
@@ -374,7 +410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         show(.level(kind, value), stretch: stop.stretch)
     }
 
-    /// Bas : avancer ou reculer dans la vidéo.
+    /// Avancer ou reculer dans la vidéo.
     private func scrub(_ delta: Float) {
         let count = steps.add(delta, step: 1 / Float(model.videoSteps))
         guard count != 0 else { return }

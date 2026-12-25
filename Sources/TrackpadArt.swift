@@ -11,9 +11,10 @@ final class LiveTouch: ObservableObject {
 struct TrackpadArt: View {
     @ObservedObject var live: LiveTouch
     let edgeWidth: Double
-    let swapped: Bool
-    let video: Bool
-    let keyboard: Bool
+    let actions: [TrackpadEdge: EdgeAction]
+    /// Le bord en cours de réglage : l'exemple ne montre que lui.
+    var selected: TrackpadEdge? = nil
+    var select: (TrackpadEdge) -> Void = { _ in }
 
     private static let width: CGFloat = 264
     private static let height: CGFloat = 162
@@ -31,9 +32,9 @@ struct TrackpadArt: View {
     }
 
     private func demo(at date: Date) -> Demo {
-        var edges: [TrackpadEdge] = [.right, .left]
-        if keyboard { edges.append(.top) }
-        if video { edges.append(.bottom) }
+        var edges = [TrackpadEdge.right, .left, .top, .bottom].filter { on($0) }
+        if let selected = selected { edges = [selected] }
+        if edges.isEmpty { edges = [.right] }
         let time = date.timeIntervalSinceReferenceDate / 2.6
         let edge = edges[Int(time.truncatingRemainder(dividingBy: Double(edges.count)))]
         // Aller-retour fluide : 0, puis 1, puis 0.
@@ -54,20 +55,20 @@ struct TrackpadArt: View {
         return VStack(spacing: 8) {
             ZStack {
                 pad
-                band(.left, active: active == .left)
-                band(.right, active: active == .right)
-                if keyboard { band(.top, active: active == .top) }
-                if video { band(.bottom, active: active == .bottom) }
+                ForEach(TrackpadEdge.allCases, id: \.self) { edge in band(edge, active: active == edge) }
                 icons(active: active)
                 dot.position(x: finger.x * Self.width, y: (1 - finger.y) * Self.height)
+                    .opacity(active.map(on) == false ? 0.35 : 1)
+                    .allowsHitTesting(false)
+                ForEach(TrackpadEdge.allCases, id: \.self) { edge in zone(edge) }
             }
             .frame(width: Self.width, height: Self.height)
 
             Text(caption(active))
-                .font(.caption)
+                .font(.system(size: 11.5))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(width: Self.width, height: 30)
+                .frame(width: Self.width + 24, height: 30)
         }
     }
 
@@ -79,8 +80,21 @@ struct TrackpadArt: View {
                 .stroke(Color.primary.opacity(0.18), lineWidth: 1))
     }
 
-    private func kind(_ edge: TrackpadEdge) -> LevelKind {
-        (edge == .right) != swapped ? .volume : .brightness
+    private func action(_ edge: TrackpadEdge) -> EdgeAction { actions[edge] ?? EdgeAction.none }
+    private func on(_ edge: TrackpadEdge) -> Bool { action(edge) != EdgeAction.none }
+
+    /// La partie du dessin qui choisit ce bord d'un clic, plus large que la bande.
+    private func zone(_ edge: TrackpadEdge) -> some View {
+        let flat = edge.isHorizontal
+        let size = flat ? CGSize(width: Self.width - 120, height: 54) : CGSize(width: 58, height: Self.height)
+        let x: CGFloat = flat ? Self.width / 2 : (edge == .left ? 29 : Self.width - 29)
+        let y: CGFloat = !flat ? Self.height / 2 : (edge == .top ? 27 : Self.height - 27)
+        return Button { select(edge) } label: { Color.clear.contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .frame(width: size.width, height: size.height)
+            .position(x: x, y: y)
+            .help("\(edge.title) : choisir ce qu'il règle")
+            .accessibilityLabel("\(edge.title), \(action(edge).name)")
     }
 
     /// Bande de départ, à la largeur réglée.
@@ -104,31 +118,28 @@ struct TrackpadArt: View {
             center = CGPoint(x: Self.width / 2, y: bottom / 2 + 4)
         }
         return Capsule()
-            .fill(active ? Color.accentColor : Color.primary.opacity(0.16))
+            .fill(active ? Color.accentColor.opacity(on(edge) ? 1 : 0.35) : Color.primary.opacity(on(edge) ? 0.16 : 0.06))
             .frame(width: size.width, height: size.height)
             .position(center)
     }
 
     private func icons(active: TrackpadEdge?) -> some View {
         ZStack {
-            Image(systemName: kind(.left).symbol(for: 0.6))
-                .foregroundColor(tint(active == .left))
-                .position(x: 46, y: Self.height / 2)
-            Image(systemName: kind(.right).symbol(for: 0.6))
-                .foregroundColor(tint(active == .right))
-                .position(x: Self.width - 46, y: Self.height / 2)
-            if keyboard {
-                Image(systemName: "keyboard")
-                    .foregroundColor(tint(active == .top))
-                    .position(x: Self.width / 2, y: 34)
-            }
-            if video {
-                HStack(spacing: 18) {
-                    Image(systemName: "gobackward")
-                    Image(systemName: "goforward")
-                }
-                .foregroundColor(tint(active == .bottom))
-                .position(x: Self.width / 2, y: Self.height - 34)
+            ForEach(TrackpadEdge.allCases, id: \.self) { edge in
+                let place: CGPoint = {
+                    switch edge {
+                    case .left: return CGPoint(x: 46, y: Self.height / 2)
+                    case .right: return CGPoint(x: Self.width - 46, y: Self.height / 2)
+                    case .top: return CGPoint(x: Self.width / 2, y: 36)
+                    case .bottom: return CGPoint(x: Self.width / 2, y: Self.height - 36)
+                    }
+                }()
+                Image(systemName: action(edge).symbol)
+                    .id(action(edge))
+                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+                    .foregroundColor(tint(active == edge))
+                    .opacity(on(edge) ? 1 : 0.4)
+                    .position(place)
             }
         }
         .font(.system(size: 18, weight: .semibold))
@@ -148,15 +159,13 @@ struct TrackpadArt: View {
 
     private func caption(_ edge: TrackpadEdge?) -> String {
         guard let edge = edge else { return "Pose un doigt sur un bord coloré, puis glisse." }
-        switch edge {
-        case .bottom:
-            return "Bas : glisse à droite pour avancer la vidéo, à gauche pour reculer."
-        case .top:
-            return "Haut : glisse à droite pour éclairer le clavier, à gauche pour baisser."
-        case .left, .right:
-            let side = edge == .left ? "Gauche" : "Droite"
-            let target = kind(edge) == .volume ? "le son" : "la luminosité"
-            return "\(side) : monte pour augmenter \(target), descends pour baisser."
+        let more = edge.isHorizontal ? "à droite" : "vers le haut", less = edge.isHorizontal ? "à gauche" : "vers le bas"
+        switch action(edge) {
+        case .none: return "\(edge.title) : il ne fait rien. Clique dessus pour lui donner un rôle."
+        case .video: return "\(edge.title) : glisse \(more) pour avancer la vidéo, \(less) pour reculer."
+        case .volume: return "\(edge.title) : glisse \(more) pour monter le son, \(less) pour le baisser."
+        case .brightness: return "\(edge.title) : glisse \(more) pour éclairer l'écran, \(less) pour l'assombrir."
+        case .keyboard: return "\(edge.title) : glisse \(more) pour éclairer le clavier, \(less) pour l'assombrir."
         }
     }
 }

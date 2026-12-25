@@ -1,5 +1,5 @@
 /// Quel bord du trackpad est utilisé.
-enum TrackpadEdge {
+enum TrackpadEdge: String, CaseIterable {
     case left, right, bottom, top
     /// En haut et en bas, on glisse de gauche à droite.
     var isHorizontal: Bool { self == .bottom || self == .top }
@@ -17,8 +17,7 @@ struct Finger {
 /// Aucune dépendance à macOS : ce fichier est testé seul.
 struct EdgeGesture {
     var edgeWidth: Float = 0.05                  // bande de départ sur les côtés (réglable)
-    var bottomEnabled = true
-    var topEnabled = true
+    var enabled = Set(TrackpadEdge.allCases)     // les bords qui servent à quelque chose
     static let barRatio: Float = 1.5             // le trackpad est moins haut que large
     static let maxDrift: Float = 0.15            // au-delà, ce n'est plus un côté
     static let barDrift: Float = 0.25            // au-delà, ce n'est plus le haut ou le bas
@@ -49,11 +48,12 @@ struct EdgeGesture {
 
         switch state {
         case .idle:
-            let side: TrackpadEdge? = f.x <= edgeWidth ? .left : (f.x >= 1 - edgeWidth ? .right : nil)
+            var side: TrackpadEdge? = f.x <= edgeWidth ? .left : (f.x >= 1 - edgeWidth ? .right : nil)
+            if let found = side, !enabled.contains(found) { side = nil }
             let height = edgeWidth * Self.barRatio
             var bar: TrackpadEdge?
-            if bottomEnabled && f.y <= height { bar = .bottom }
-            if topEnabled && f.y >= 1 - height { bar = .top }
+            if enabled.contains(.bottom) && f.y <= height { bar = .bottom }
+            if enabled.contains(.top) && f.y >= 1 - height { bar = .top }
             if side == nil && bar == nil {
                 state = .ignored
             } else {
@@ -161,5 +161,27 @@ struct FineTouch {
         speed = speed.map { $0 + (now - $0) * 0.25 } ?? now
         let part = min(1, max(0, ((speed ?? now) - Self.slow) / (Self.fast - Self.slow)))
         return Self.finest + (1 - Self.finest) * part * part * (3 - 2 * part)
+    }
+}
+
+/// Ce que règle un bord du trackpad.
+enum EdgeAction: String, CaseIterable {
+    case volume, brightness, keyboard, video, none
+
+    static let usual: [TrackpadEdge: EdgeAction] = [.right: .volume, .left: .brightness, .top: .keyboard, .bottom: .video]
+
+    /// Les choix enregistrés ; à défaut, ceux des versions d'avant (côtés inversés, bords coupés).
+    static func restore(_ saved: [String: String]?, swapped: Bool, keyboard: Bool, video: Bool) -> [TrackpadEdge: EdgeAction] {
+        var result = usual
+        if let saved = saved {
+            for edge in TrackpadEdge.allCases {
+                if let action = saved[edge.rawValue].flatMap(EdgeAction.init(rawValue:)) { result[edge] = action }
+            }
+            return result
+        }
+        if swapped { result[.right] = .brightness; result[.left] = .volume }
+        if !keyboard { result[.top] = EdgeAction.none }
+        if !video { result[.bottom] = EdgeAction.none }
+        return result
     }
 }
