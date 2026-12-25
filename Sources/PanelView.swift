@@ -225,8 +225,8 @@ struct PanelView: View {
                       note: model.notchRunning ? "Lucarne est ouverte : elle remplace la bulle"
                           : "Quand Lucarne est ouverte, elle remplace la bulle", isOn: $model.useNotch)
             if model.showHUD {
-                SwitchRow(symbol: "play.rectangle.fill", color: .purple, title: "Pas de son en plein écran",
-                          note: "Le volume change sans rien poser sur ton film", isOn: $model.quietFullScreen)
+                SwitchRow(symbol: "play.rectangle.fill", color: .purple, title: "Volume discret en plein écran",
+                          note: "Le son change sans bulle posée sur ton film", isOn: $model.quietFullScreen)
             }
             if model.video {
                 SwitchRow(symbol: "clock.fill", color: .red, title: "Position sur YouTube",

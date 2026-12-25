@@ -205,7 +205,7 @@ final class HUD: NSObject {
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: hudSize),
                             styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
-        panel.level = .statusBar
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)  // devant notre panneau aussi
         panel.isOpaque = false
         panel.alphaValue = 0      // la première fois aussi, elle arrive en glissant
         panel.backgroundColor = .clear
