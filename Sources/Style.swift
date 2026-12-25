@@ -55,7 +55,7 @@ struct GlassTrack: View {
             .animation(.interactiveSpring(response: 0.16, dampingFraction: 0.9), value: value)
         }
         .frame(height: 14)
-        .scaleEffect(x: 1 + 0.09 * abs(stretch), y: 1 - 0.3 * abs(stretch),
+        .scaleEffect(x: 1 + 0.045 * abs(stretch), y: 1 - 0.3 * abs(stretch),
                      anchor: stretch < 0 ? .trailing : .leading)
         .animation(.spring(response: 0.32, dampingFraction: 0.5), value: stretch)
     }

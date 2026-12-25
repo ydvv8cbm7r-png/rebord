@@ -50,10 +50,12 @@ struct HUDView: View {
                 Image(systemName: kind.endSymbols.low)
                     .font(.system(size: 11, weight: .semibold))
                     .frame(width: 16)
+                    .modifier(Pushed(by: min(0, model.stretch)))
                 GlassTrack(value: value ?? 0, stretch: model.stretch)
                 Image(systemName: kind.endSymbols.high)
                     .font(.system(size: 14, weight: .semibold))
                     .frame(width: 22)
+                    .modifier(Pushed(by: max(0, model.stretch)))
             }
         }
     }
@@ -101,6 +103,20 @@ struct HUDView: View {
             }
             Spacer()
         }
+    }
+}
+
+/// Le symbole du bout, bousculé par la barre qui s'étire.
+private struct Pushed: ViewModifier {
+    let push: Double
+
+    init(by push: Double) { self.push = push }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(1 + 0.16 * abs(push))
+            .offset(x: 6 * push)
+            .animation(.spring(response: 0.32, dampingFraction: 0.5), value: push)
     }
 }
 
