@@ -46,7 +46,7 @@ Décoche « Ouvrir au démarrage », quitte Rebord (⌘Q), mets `Rebord.app` à 
 
 ## Vie privée
 
-Aucune mesure d'audience, aucune mise à jour automatique. Un seul appel réseau, et seulement quand tu cliques sur « Mettre à jour » : le téléchargement depuis GitHub. Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé. Seuls les réglages sont enregistrés.
+Aucune mesure d'audience, aucune mise à jour automatique. Un seul appel réseau, et seulement quand tu cliques sur « Mettre à jour » : le téléchargement depuis GitHub. Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé sur Internet. Avec Lucarne, la valeur du réglage et la position dans la vidéo lui sont transmises par une annonce locale, que d'autres apps du Mac pourraient aussi entendre ; l'interrupteur « Dans l'encoche de Lucarne » la coupe. Seuls les réglages sont enregistrés.
 
 ## Limites
 

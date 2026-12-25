@@ -129,8 +129,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         made.isReleasedWhenClosed = false
         made.delegate = self
         made.layoutIfNeeded()
+        // La taille vient de la vue : la fixer avant de centrer, sinon la fenêtre
+        // grandissait ensuite vers le bas, sous le Dock.
+        made.setContentSize(content.view.fittingSize)
         made.center()
         return made
+    }
+
+    /// L'onglet Réglages est plus haut : si la fenêtre dépasse en bas de l'écran, elle remonte.
+    func windowDidResize(_ notification: Notification) {
+        guard let window = window, let visible = window.screen?.visibleFrame,
+              window.frame.minY < visible.minY else { return }
+        let lowest = min(visible.minY, visible.maxY - window.frame.height)
+        window.setFrameOrigin(NSPoint(x: window.frame.minX, y: lowest))
     }
 
     func windowDidBecomeKey(_ notification: Notification) { model.refresh() }
@@ -235,11 +246,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             let docked = NSApp.activationPolicy() == .regular
             print("SONDE fenêtre : \(Int(size.width))×\(Int(size.height)) sur un écran haut de \(Int(screen))")
             print("SONDE fenêtre visible \(seen), Dock \(docked), menus \(NSApp.mainMenu?.items.count ?? 0)")
-            window?.performClose(nil)
+            model.tab = .settings  // plus haut : la fenêtre doit rester entière
         case 7:
+            if let window = window, let visible = window.screen?.visibleFrame {
+                print("SONDE réglages : \(Int(window.frame.width))×\(Int(window.frame.height)), entière à l'écran \(visible.contains(window.frame))")
+            }
+            window?.performClose(nil)
+        case 8:
             print("SONDE fenêtre fermée : \(window?.isVisible == false), dessin en pause \(!live.panelOpen)")
             model.showDock = false
-        case 8:
+        case 9:
             print("SONDE sans icône dans le Dock : \(NSApp.activationPolicy() == .accessory)")
             model.showDock = true
         default: NSApp.terminate(nil); return
