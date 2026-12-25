@@ -15,6 +15,9 @@ enum FullScreen {
         return last.value
     }
 
+    /// Pour l'essai : le bureau affiché est celui d'une app en vrai plein écran, à l'instant.
+    static var trulyFull: Bool { spaceIsFullScreen(CGMainDisplayID()) }
+
     private static func detect() -> Bool {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0

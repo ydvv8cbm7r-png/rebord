@@ -94,7 +94,7 @@ jobs:
           mkdir -p Natif.app/Contents/MacOS && cp outils Natif.app/Contents/MacOS/Natif
           printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Natif</string><key>CFBundleIdentifier</key><string>local.rebord.essai.natif</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > Natif.app/Contents/Info.plist
           codesign --force --sign - Natif.app
-          open -n Natif.app --args natif 45
+          open -n Natif.app --args natif 90
           REBORD_PLEIN=1 REBORD_APERCUS="$RUNNER_TEMP/apercus" build/Rebord.app/Contents/MacOS/Rebord > plein.log 2>&1 || true
           cat plein.log; pkill -x Natif || true; sleep 3
           [ "$(grep -c ' : visible' plein.log)" = 2 ] || { echo "::error::Panneau invisible en plein écran : $(tr '\n' ' ' < plein.log)"; exit 1; }

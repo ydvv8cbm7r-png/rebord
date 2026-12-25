@@ -69,7 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         } else if ProcessInfo.processInfo.environment["REBORD_PLEIN"] != nil {
             rehearseFullScreen()
         } else if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
-            selfTest()
+            // Le temps que macOS place l'icône dans la barre des menus.
+            perform(#selector(selfTest), with: nil, afterDelay: 0.7)
         } else if (model.showDock || updater.status == .installed) && !launchedAtLogin {
             showWindow()  // ouverte à la main ; au démarrage du Mac, elle reste discrète
         }
@@ -342,18 +343,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func rehearseFullScreen() {
         setvbuf(stdout, nil, _IONBF, 0)
         Task { [weak self] in
-            for _ in 0..<240 where !FullScreen.onBuiltInScreen() { try? await Task.sleep(nanoseconds: 250_000_000) }
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            // Un vrai plein écran, installé depuis trois secondes.
+            var steady = 0
+            for _ in 0..<240 where steady < 12 {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                steady = FullScreen.trulyFull ? steady + 1 : 0
+            }
+            print("SONDE avant le panneau, plein écran de macOS : \(FullScreen.trulyFull)")
             guard let self = self else { return }
             self.togglePanel()
             try? await Task.sleep(nanoseconds: 1_500_000_000)
-            print("SONDE plein écran, par l'icône : \(self.drop.isOnScreen ? "visible" : "invisible")")
+            print("SONDE plein écran, par l'icône : \(self.drop.isOnScreen && FullScreen.trulyFull ? "visible" : "invisible")")
             self.photograph("8-plein-ecran")
             self.drop.close()
             try? await Task.sleep(nanoseconds: 700_000_000)
             self.showWindow()
             try? await Task.sleep(nanoseconds: 1_500_000_000)
-            print("SONDE plein écran, par les réglages : \(self.drop.isOnScreen ? "visible" : "invisible")")
+            print("SONDE plein écran, par les réglages : \(self.drop.isOnScreen && FullScreen.trulyFull ? "visible" : "invisible")")
             NSApp.terminate(nil)
         }
     }
