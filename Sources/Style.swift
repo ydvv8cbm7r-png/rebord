@@ -36,6 +36,8 @@ struct GlassCircle: View {
 /// Barre à pastille, comme les curseurs d'iOS.
 struct GlassTrack: View {
     let value: Double
+    /// Poussée au-delà du bout, de -1 à 1 : la barre s'allonge et s'affine, comme un élastique.
+    var stretch: Double = 0
 
     var body: some View {
         GeometryReader { space in
@@ -50,8 +52,12 @@ struct GlassTrack: View {
                     .offset(x: x - knob / 2)
             }
             .frame(width: space.size.width, height: 14)
+            .animation(.interactiveSpring(response: 0.16, dampingFraction: 0.9), value: value)
         }
         .frame(height: 14)
+        .scaleEffect(x: 1 + 0.09 * abs(stretch), y: 1 - 0.3 * abs(stretch),
+                     anchor: stretch < 0 ? .trailing : .leading)
+        .animation(.spring(response: 0.32, dampingFraction: 0.5), value: stretch)
     }
 }
 
@@ -69,6 +75,7 @@ struct ControlSlider: View {
                     Rectangle().fill(Color.primary.opacity(0.11))
                     Rectangle().fill(Color.white.opacity(0.92))
                         .frame(height: space.size.height * CGFloat(value ?? 0))
+                        .animation(.interactiveSpring(response: 0.16, dampingFraction: 0.9), value: value)
                     Image(systemName: symbol)
                         .font(.system(size: 22, weight: .medium))
                         .foregroundColor((value ?? 0) > 0.2 ? Color.black.opacity(0.65) : Color.primary)

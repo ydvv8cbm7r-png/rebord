@@ -66,4 +66,25 @@ let spoken = videoTimes(in: "1 Minutes 5 Seconds of 10 Minutes 3 Seconds")
 check("texte : position", spoken?.current == 65)
 check("texte : durée", spoken?.duration == 603)
 check("texte incomplet refusé", videoTimes(in: "5 Seconds of 10 Minutes 3 Seconds") == nil)
+// Les butées à 0 et 100 %.
+var stop = EdgeStop()
+let reached = stop.apply(0.95, 0.1)
+check("butée touchée à 100 %", reached.value == 1 && reached.hit)
+check("une seule fois tant qu'on pousse", !stop.apply(1, 0.1).hit && stop.stretch > 0 && stop.stretch < 1)
+let returned = stop.apply(1, -0.2)
+check("au retour, la barre repart aussitôt", abs(returned.value - 0.8) < 0.001 && stop.over == 0 && stop.stretch == 0)
+check("butée touchée à 0 %", stop.apply(0.05, -0.1).hit && stop.stretch < 0)
+var inner = EdgeStop()
+check("pas de butée au milieu", !inner.apply(0.5, 0.1).hit)
+
+// Doigt lent, réglage fin ; le même à 60 et à 120 mesures par seconde.
+func gain(speed: Float, rate: Float) -> Float {
+    var fine = FineTouch(), last: Float = 0
+    for _ in 0..<30 { last = fine.gain(speed / rate, elapsed: 1 / rate) }
+    return last
+}
+check("doigt lent : réglage fin", abs(gain(speed: 0.05, rate: 120) - FineTouch.finest) < 0.001)
+check("doigt rapide : toute la course", gain(speed: 1.2, rate: 120) == 1)
+check("entre les deux : progressif", gain(speed: 0.3, rate: 120) > FineTouch.finest && gain(speed: 0.3, rate: 120) < 1)
+check("même réglage quelle que soit la cadence", abs(gain(speed: 0.3, rate: 60) - gain(speed: 0.3, rate: 120)) < 0.01)
 if failures > 0 { fatalError("\(failures) test(s) en échec") }

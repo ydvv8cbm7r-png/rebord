@@ -12,6 +12,8 @@ let hudSize = CGSize(width: 300, height: 70)
 
 final class HUDModel: ObservableObject {
     @Published var content = HUDContent.needsPermission
+    /// Le doigt pousse au-delà de 0 ou de 100 %.
+    @Published var stretch = 0.0
 }
 
 /// Affichage à la façon d'Apple : verre, symboles unis et curseur à pastille.
@@ -48,7 +50,7 @@ struct HUDView: View {
                 Image(systemName: kind.endSymbols.low)
                     .font(.system(size: 11, weight: .semibold))
                     .frame(width: 16)
-                GlassTrack(value: value ?? 0)
+                GlassTrack(value: value ?? 0, stretch: model.stretch)
                 Image(systemName: kind.endSymbols.high)
                     .font(.system(size: 14, weight: .semibold))
                     .frame(width: 22)
@@ -108,10 +110,16 @@ final class HUD: NSObject {
     private let model = HUDModel()
     private lazy var panel: NSPanel = makePanel()
     private(set) var isVisible = false
+    private let pace = RateHold()
+    private var target: NSPoint?
 
-    func show(_ content: HUDContent, at position: HUDPosition) {
+    func show(_ content: HUDContent, at position: HUDPosition, stretch: Double = 0) {
         model.content = content
-        if let area = builtInScreen()?.visibleFrame {
+        if model.stretch != stretch { model.stretch = stretch }
+        let screen = builtInScreen()
+        pace.hold(on: screen)
+        let arriving = !isVisible && panel.alphaValue < 0.05
+        if let area = screen?.visibleFrame {
             let centered = area.midX - hudSize.width / 2
             let top = area.maxY - hudSize.height - 10
             let origin: NSPoint
@@ -120,17 +128,44 @@ final class HUD: NSObject {
             case .top: origin = NSPoint(x: centered, y: top)
             case .bottom: origin = NSPoint(x: centered, y: area.minY + 90)
             }
-            panel.setFrameOrigin(origin)
-        }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
-            self.panel.animator().alphaValue = 1
+            arrive(at: origin, from: position == .bottom ? -14 : 14, sliding: arriving)
         }
         panel.orderFrontRegardless()
         isVisible = true
 
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hide), object: nil)
         perform(#selector(hide), with: nil, afterDelay: 1.4, inModes: [.common])
+    }
+
+    /// Elle glisse depuis le bord de l'écran ; déjà là, elle ne bouge plus.
+    private func arrive(at origin: NSPoint, from shift: CGFloat, sliding: Bool) {
+        let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if sliding && !calm {
+            panel.setFrameOrigin(NSPoint(x: origin.x, y: origin.y + shift))
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.22
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
+                self.panel.animator().setFrame(NSRect(origin: origin, size: hudSize), display: true)
+                self.panel.animator().alphaValue = 1
+            }
+            target = origin
+            return
+        }
+        if target != origin {
+            panel.setFrameOrigin(origin)
+            target = origin
+        }
+        guard !isVisible else { return }
+        // Elle s'effaçait : elle revient tout de suite.
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = calm ? 0 : 0.08
+            self.panel.animator().alphaValue = 1
+        }
+    }
+
+    /// Le doigt est levé : la barre étirée reprend sa forme.
+    func relax() {
+        if model.stretch != 0 { model.stretch = 0 }
     }
 
     /// Efface tout de suite la bulle : l'encoche de Lucarne affiche à sa place.
@@ -156,6 +191,7 @@ final class HUD: NSObject {
                             backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.isOpaque = false
+        panel.alphaValue = 0      // la première fois aussi, elle arrive en glissant
         panel.backgroundColor = .clear
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false

@@ -107,6 +107,10 @@ final class AppModel: ObservableObject {
     @Published var quietFullScreen = true {
         didSet { defaults.set(!quietFullScreen, forKey: "noQuietFullScreen") }
     }
+    /// Doigt lent : réglage plus fin.
+    @Published var fineTouch = true { didSet { defaults.set(!fineTouch, forKey: "noFineTouch") } }
+    /// Crans et butées sous le doigt.
+    @Published var haptics = true { didSet { defaults.set(!haptics, forKey: "noHaptics") } }
     @Published var hudPosition = HUDPosition.topRight {
         didSet { defaults.set(hudPosition.rawValue, forKey: "hudPosition") }
     }
@@ -142,6 +146,8 @@ final class AppModel: ObservableObject {
         hudPosition = (defaults.object(forKey: "hudPosition") as? Int)
             .flatMap(HUDPosition.init(rawValue:)) ?? .topRight
         useNotch = !defaults.bool(forKey: "noNotch")
+        fineTouch = !defaults.bool(forKey: "noFineTouch")
+        haptics = !defaults.bool(forKey: "noHaptics")
     }
 
     func level(_ kind: LevelKind) -> Double? {

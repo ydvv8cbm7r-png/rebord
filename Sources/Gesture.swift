@@ -123,3 +123,43 @@ struct StepCounter {
         return steps
     }
 }
+
+/// Le bout de la course, à 0 ou à 100 % : on le sent sous le doigt, et la barre s'étire un peu.
+struct EdgeStop {
+    /// Ce que le doigt a poussé au-delà du bout : négatif en bas, positif en haut.
+    private(set) var over: Float = 0
+
+    /// Ajoute `delta` à `value` ; `hit` : on vient de toucher le bout.
+    mutating func apply(_ value: Float, _ delta: Float) -> (value: Float, hit: Bool) {
+        let wanted = value + delta
+        let next = min(1, max(0, wanted))
+        let beyond = wanted - next
+        guard beyond != 0 else { over = 0; return (next, false) }
+        let hit = over == 0
+        over = (over > 0) == (beyond > 0) ? over + beyond : beyond
+        return (next, hit)
+    }
+
+    /// L'étirement à l'écran, de -1 à 1 : il résiste de plus en plus.
+    var stretch: Double {
+        let pushed = Double(abs(over))
+        return (over < 0 ? -1 : 1) * (1 - 1 / (1 + pushed * 3))
+    }
+}
+
+/// Doigt lent : réglage fin. Doigt rapide : toute la course, comme avant.
+struct FineTouch {
+    static let finest: Float = 0.4       // part du mouvement gardée quand on va très doucement
+    static let slow: Float = 0.12        // en trackpads par seconde
+    static let fast: Float = 0.55
+    private var speed: Float?
+
+    /// La part du mouvement à garder. `elapsed` : secondes depuis l'image précédente.
+    mutating func gain(_ delta: Float, elapsed: Float) -> Float {
+        let now = abs(delta) / min(0.1, max(0.004, elapsed))
+        // Moyenne courte : deux images du trackpad arrivent parfois presque ensemble.
+        speed = speed.map { $0 + (now - $0) * 0.25 } ?? now
+        let part = min(1, max(0, ((speed ?? now) - Self.slow) / (Self.fast - Self.slow)))
+        return Self.finest + (1 - Self.finest) * part * part * (3 - 2 * part)
+    }
+}

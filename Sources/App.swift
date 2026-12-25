@@ -26,6 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var gesture = EdgeGesture()
     private var level: Float?          // niveau suivi pendant le glissement
     private var steps = StepCounter()  // crans de la vidéo
+    private var stop = EdgeStop()      // butées à 0 et 100 %
+    private var fine = FineTouch()
+    private var moved = 0.0            // instant du dernier mouvement
     private var jumps = 0              // sauts faits dans le même sens
     private var lastJumps = 0          // gardé pour la relecture après le geste
     private var videoPosition: VideoPosition?  // position connue pendant le glissement
@@ -233,7 +236,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             print("SONDE symboles absents : " + (missing.isEmpty ? "aucun" : missing.joined(separator: ", ")))
             AppModel.forgetAccessibility { code in print("SONDE effacement depuis l'app : code \(code)") }
             hud.show(.level(.keyboard, 0.4), at: .topRight); togglePanel()
-        case 2: hud.show(.video(jumps: -2, position: sample), at: .top)
+        case 2:
+            print("SONDE écran à \(RateHold.best(NSScreen.main)) images par seconde au plus")
+            hud.show(.video(jumps: -2, position: sample), at: .top)
         case 3: hud.show(.video(jumps: 2, position: nil), at: .bottom); model.tab = .settings
         case 4: hud.show(.needsPermission, at: .topRight)
         case 5:
@@ -258,9 +263,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         case 9:
             print("SONDE sans icône dans le Dock : \(NSApp.activationPolicy() == .accessory)")
             model.showDock = true
+        case 10:
+            hud.dismiss()
+            hud.show(.level(.volume, 1), at: .topRight, stretch: 0.7)
+        case 11:
+            photograph("3-bulle-etiree")
+            hud.relax()
+            print("SONDE bulle étirée : visible \(hud.isVisible)")
         default: NSApp.terminate(nil); return
         }
         perform(#selector(selfTest), with: nil, afterDelay: 0.7)
+    }
+
+    /// Une photo de l'écran, pour regarder la bulle depuis GitHub.
+    private func photograph(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["REBORD_APERCUS"] else { return }
+        let camera = Process()
+        camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        camera.arguments = ["-x", folder + "/" + name + ".png"]
+        if (try? camera.run()) != nil { camera.waitUntilExit() }
     }
 
     /// Essai avec Lucarne : des réglages comme pendant un glissement, puis on quitte.
@@ -340,12 +361,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if level == nil { level = kind.read() }
         guard let current = level else { show(.level(kind, nil)); return }
 
-        let next = min(1, max(0, current + delta * Float(model.sensitivity)))
+        let now = ProcessInfo.processInfo.systemUptime
+        // Au départ du geste, on ne connaît pas encore la vitesse : mouvement entier.
+        let gain = model.fineTouch && moved > 0 ? fine.gain(delta, elapsed: Float(now - moved)) : 1
+        moved = now
+        let (next, hit) = stop.apply(current, delta * Float(model.sensitivity) * gain)
+        if hit && model.haptics { Tick.stop() }
         level = next
         let ok = next == current || kind.write(next)
         let value: Double? = ok ? Double(next) : nil
         model.record(kind, value)
-        show(.level(kind, value))
+        show(.level(kind, value), stretch: stop.stretch)
     }
 
     /// Bas : avancer ou reculer dans la vidéo.
@@ -354,6 +380,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard count != 0 else { return }
         guard AXIsProcessTrusted() else { show(.needsPermission); return }
         ArrowKeys.press(forward: count > 0, times: abs(count))
+        if model.haptics { Tick.step() }
         if jumps != 0 && (jumps > 0) != (count > 0) { jumps = 0 }
         jumps += count
         lastJumps = jumps
@@ -396,6 +423,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         level = nil
         pointer = nil
         steps = StepCounter()
+        if stop.over != 0 { hud.relax() }
+        stop = EdgeStop()
+        fine = FineTouch()
+        moved = 0
         jumps = 0
         videoPosition = nil
     }
@@ -407,7 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         live.edge = gesture.activeEdge
     }
 
-    private func show(_ content: HUDContent) {
+    private func show(_ content: HUDContent, stretch: Double = 0) {
         // En plein écran, le son se règle sans rien poser sur la vidéo.
         if case .level(.volume, _) = content, model.quietFullScreen, FullScreen.onBuiltInScreen() { return }
         // Lucarne ouverte et prête : son encoche montre le réglage à la place de la bulle.
@@ -416,7 +447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             return
         }
         if model.showHUD {
-            hud.show(content, at: model.hudPosition)
+            hud.show(content, at: model.hudPosition, stretch: stretch)
             return
         }
         // Sans affichage à l'écran, le niveau apparaît à côté de l'icône.

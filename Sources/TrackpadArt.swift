@@ -25,7 +25,7 @@ struct TrackpadArt: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !live.panelOpen)) { timeline in
+        TimelineView(.animation(paused: !live.panelOpen)) { timeline in
             picture(demo(at: timeline.date))
         }
     }

@@ -116,7 +116,11 @@ struct PanelView: View {
                 switchRow("Vidéo sur le bord du bas", $model.video)
                 switchRow("Position dans la vidéo YouTube", $model.showPosition)
                     .disabled(!model.video)
-                switchRow("Inverser les côtés", $model.swapped)
+                Group {
+                    switchRow("Inverser les côtés", $model.swapped)
+                    switchRow("Réglage fin quand tu glisses doucement", $model.fineTouch)
+                    switchRow("Crans et butées sous le doigt", $model.haptics)
+                }
                 switchRow("Afficher à l'écran", $model.showHUD)
                 switchRow("Pas de bulle de son en plein écran", $model.quietFullScreen)
                     .disabled(!model.showHUD)
