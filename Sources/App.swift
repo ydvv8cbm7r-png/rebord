@@ -50,6 +50,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
         drop.changed = { [weak self] in self?.updateLive() }
+        updater.availableChanged = { [weak self] version in
+            MenuBarDot.set(version != nil, on: self?.item.button)
+            self?.item.button?.toolTip = version.map { "Rebord : la version \($0) est prête" }
+        }
         model.tryHUD = { [weak self] in
             guard let self = self else { return }
             self.hud.show(.level(.volume, self.model.volume ?? 0.6), at: self.model.hudPosition)
@@ -74,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         } else if (model.showDock || updater.status == .installed) && !launchedAtLogin {
             showWindow()  // ouverte à la main ; au démarrage du Mac, elle reste discrète
         }
+        if !ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("REBORD_") }) { updater.watchReleases() }
         // Pour l'essai de la mise à jour : comme un clic sur « Mettre à jour ».
         if ProcessInfo.processInfo.environment["REBORD_MAJ"] != nil { update() }
     }
@@ -84,7 +89,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        item.action == #selector(update) ? !updater.busy : true
+        guard item.action == #selector(update) else { return true }
+        item.title = updater.available.map { "Installer la version \($0)…" } ?? "Mettre à jour…"
+        return !updater.busy
     }
 
     // MARK: Fenêtre, Dock et menus
@@ -106,6 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// La vraie fenêtre de l'app : même contenu que le panneau de la barre des menus.
     @objc private func showWindow() {
         trace("fenêtre : ouverture")
+        updater.lookSoon(after: 600)
         // Par-dessus une app en plein écran, macOS ne montrerait pas la fenêtre : le panneau, si.
         if FullScreen.onBuiltInScreen(), let screen = NSScreen.main ?? NSScreen.screens.first {
             model.refresh()
@@ -296,9 +304,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             photograph("3-bulle-etiree")
             hud.relax()
             print("SONDE bulle étirée : visible \(hud.isVisible)")
+            // Le point bleu : une très vieille version trouve celle de GitHub, la dernière ne trouve rien.
+            Task { await updater.look(installed: "0.0.1") }
+        case 12, 13, 14, 15: break
+        case 16:
+            checkDot("nouvelle version repérée sur GitHub", updater.available != nil)
+            model.tab = .general
+            togglePanel()
+        case 17, 18: break
+        case 19:
+            photograph("9-point-bleu")
+            togglePanel()
+            Task { await updater.look(installed: "999.0") }
+        case 20, 21, 22, 23: break
+        case 24:
+            checkDot("à jour", updater.available == nil)
         default: NSApp.terminate(nil); return
         }
         perform(#selector(selfTest), with: nil, afterDelay: 0.7)
+    }
+
+    private func checkDot(_ what: String, _ ok: Bool) {
+        let shown = item.button?.subviews.contains { $0 is MenuBarDot } == true
+        print("SONDE \(what) : \(updater.available ?? "aucune"), point bleu \(shown)")
+        if !ok || shown != (updater.available != nil) { print("SONDE point bleu en défaut"); exit(1) }
     }
 
     /// Une photo de l'écran, pour regarder la bulle depuis GitHub.
@@ -336,6 +365,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let button = item.button, let host = button.window,
               let screen = host.screen ?? NSScreen.main else { return }
         model.refresh()
+        updater.lookSoon(after: 600)
         drop.show(under: host.convertToScreen(button.convert(button.bounds, to: nil)), on: screen, from: host)
     }
 

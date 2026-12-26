@@ -71,8 +71,9 @@ struct PanelView: View {
             if case .failed = updater.status {
                 HeaderButton(symbol: "doc.text", help: "Voir le détail de l'échec") { NSWorkspace.shared.open(updater.log) }
             }
-            HeaderButton(symbol: "arrow.down.circle", help: "Mettre à jour Rebord") { updater.start() }
+            HeaderButton(symbol: "arrow.down.circle", help: updater.available.map { "Installer la version \($0)" } ?? "Mettre à jour Rebord") { updater.start() }
                 .disabled(updater.busy)
+                .overlay(alignment: .topTrailing) { UpdateDot(shown: updater.available != nil, size: 9) }
             HeaderButton(symbol: "power", help: "Quitter Rebord") { NSApp.terminate(nil) }
             Toggle("Rebord activé", isOn: $model.enabled).toggleStyle(.switch).labelsHidden()
                 .help(model.enabled ? "Mettre Rebord en pause" : "Réactiver Rebord")
@@ -81,6 +82,8 @@ struct PanelView: View {
 
     @ViewBuilder private var status: some View {
         switch updater.status {
+        case .idle where updater.available != nil, .installed where updater.available != nil:
+            Text("La version \(updater.available ?? "") est prête").foregroundColor(Color(nsColor: .systemBlue))
         case .working(let step):
             HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(step) }
         case .upToDate: Text("Version \(version), la plus récente")
@@ -277,6 +280,8 @@ struct PanelView: View {
             SwitchRow(symbol: "power", color: .green, title: "Ouvrir au démarrage du Mac",
                       isOn: Binding(get: { model.openAtLogin }, set: { model.setOpenAtLogin($0) }))
             SwitchRow(symbol: "dock.rectangle", color: .indigo, title: "Icône dans le Dock", isOn: $model.showDock)
+            SwitchRow(symbol: "arrow.down.circle.fill", color: .blue, title: "Prévenir des mises à jour",
+                      note: "Un point bleu quand une version est prête", isOn: $updater.notifies)
         }
         RowGroup("Le trackpad") {
             Row("rectangle.and.hand.point.up.left.fill", .orange,

@@ -1,3 +1,4 @@
+import Foundation
 // Tests de la détection du geste : ./test.sh
 func f(_ x: Float, _ y: Float, id: Int32 = 1) -> [Finger] { [Finger(id: id, x: x, y: y)] }
 
@@ -17,6 +18,13 @@ func check(_ name: String, _ ok: Bool) {
     print(ok ? "OK    \(name)" : "ÉCHEC \(name)")
     if !ok { failures += 1 }
 }
+
+// Nouvelle version.
+check("0.10 passe après 0.9", Release.isNewer("0.10.0", than: "0.9.2") && !Release.isNewer("0.9.2", than: "0.10.0"))
+check("même version, pas de point", !Release.isNewer("0.8.1", than: "0.8.1") && !Release.isNewer("0.8", than: "0.8.0"))
+check("numéro illisible ignoré", !Release.isNewer("", than: "0.8.1") && !Release.isNewer("1.x", than: "0.8.1") && !Release.isNewer("1.0", than: ""))
+check("numéro lu dans un Info.plist", Release.version(inPlist: Data("<plist version=\"1.0\"><dict><key>CFBundleShortVersionString</key><string>1.2.3</string></dict></plist>".utf8)) == "1.2.3")
+check("page d'erreur ignorée", Release.version(inPlist: Data("404: Not Found".utf8)) == nil)
 
 let up = play([f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.5)])
 check("bord droit vers le haut", up.1 == .right && abs(up.0 - 0.2) < 0.001)

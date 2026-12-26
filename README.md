@@ -49,6 +49,8 @@ Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`).
 
 ## Mettre à jour
 
+Quand une version plus récente est publiée, un **point bleu** apparaît sur l'icône de la barre des menus et sur la flèche du panneau. Rien ne s'installe sans ton clic.
+
 Dans le panneau de Rebord, clique sur la flèche en haut à droite. L'app télécharge la dernière version de ce dépôt, la compile sur ton Mac, se remplace et redémarre ; compte une à deux minutes. En cas d'échec, l'ancienne version reste en place et le détail est dans `~/Library/Logs/Rebord-maj.log`.
 
 ## Désinstaller
@@ -57,7 +59,7 @@ Décoche « Ouvrir au démarrage », quitte Rebord (⌘Q), mets `Rebord.app` à 
 
 ## Vie privée
 
-Aucune mesure d'audience, aucune mise à jour automatique. Un seul appel réseau, et seulement quand tu cliques sur « Mettre à jour » : le téléchargement depuis GitHub. Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé sur Internet. Avec Lucarne, la valeur du réglage et la position dans la vidéo lui sont transmises par une annonce locale, que d'autres apps du Mac pourraient aussi entendre ; l'interrupteur « Dans l'encoche de Lucarne » la coupe. Seuls les réglages sont enregistrés.
+Aucune mesure d'audience, aucune mise à jour automatique. Deux appels réseau, vers GitHub : la lecture du numéro de la dernière version, toutes les trois heures environ et à l'ouverture du panneau (ce qui se coupe avec « Prévenir des mises à jour »), et le téléchargement quand tu cliques sur « Mettre à jour ». Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé sur Internet. Avec Lucarne, la valeur du réglage et la position dans la vidéo lui sont transmises par une annonce locale, que d'autres apps du Mac pourraient aussi entendre ; l'interrupteur « Dans l'encoche de Lucarne » la coupe. Seuls les réglages sont enregistrés.
 
 ## Limites
 
