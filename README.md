@@ -10,6 +10,8 @@ Mini-app pour le MacBook, avec son icône dans le Dock et dans la barre des menu
 Pendant le glissement, un affichage en verre, dans le style Liquid Glass d'Apple, apparaît à l'écran.
 
 - **Réglage fin** : glisse doucement pour ajuster au pour cent près, vite pour toute la course.
+- **Morceaux et onglets** : au choix sur n'importe quel bord. Un glissement change de morceau, ou fait défiler les onglets (Contrôle-Tab : Safari, Chrome, Finder…). Comme la vidéo, ces deux rôles demandent l'autorisation Accessibilité.
+- **Côté doigt** : dans l'onglet Affichage, une jauge verticale contre le bord de l'écran, du côté où tu glisses.
 - **Sous le doigt** : une petite butée à 0 et à 100 %, et un cran à chaque saut de la vidéo. À 0 et 100 %, la barre de la bulle s'étire comme un élastique.
 - **Animations** : à chaque image de l'écran, soit 60 par seconde sur un MacBook Air et jusqu'à 120 sur un écran ProMotion.
 
@@ -18,7 +20,7 @@ Le réglage fin et les crans se coupent dans son panneau.
 Un clic sur l'icône du Dock ouvre la fenêtre de l'app ; un clic sur celle de la barre des menus déroule le même contenu en panneau, **même par-dessus une app en plein écran**. Quatre onglets :
 
 - **Contrôles** : un trackpad animé qui illustre chaque geste et suit ton doigt, avec les curseurs de volume, de luminosité et de clavier ;
-- **Bords** : clique sur un bord du dessin et choisis ce qu'il règle (volume, lumière de l'écran, clavier, vidéo ou rien), puis la largeur des bords, la sensibilité et les vibrations ;
+- **Bords** : clique sur un bord du dessin et choisis ce qu'il règle (volume, lumière de l'écran, clavier, vidéo, morceaux, onglets ou rien), puis la largeur des bords, la sensibilité et les vibrations ;
 - **Affichage** : la place de la bulle, l'encoche de Lucarne et le plein écran ;
 - **Général** : l'ouverture au démarrage, l'icône du Dock et la détection du trackpad.
 
@@ -59,7 +61,7 @@ Décoche « Ouvrir au démarrage », quitte Rebord (⌘Q), mets `Rebord.app` à 
 
 ## Vie privée
 
-Aucune mesure d'audience, aucune mise à jour automatique. Deux appels réseau, vers GitHub : la lecture du numéro de la dernière version, toutes les trois heures environ et à l'ouverture du panneau (ce qui se coupe avec « Prévenir des mises à jour »), et le téléchargement quand tu cliques sur « Mettre à jour ». Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé sur Internet. Avec Lucarne, la valeur du réglage et la position dans la vidéo lui sont transmises par une annonce locale, que d'autres apps du Mac pourraient aussi entendre ; l'interrupteur « Dans l'encoche de Lucarne » la coupe. Seuls les réglages sont enregistrés.
+Aucune mesure d'audience, aucune mise à jour automatique. Deux appels réseau, vers GitHub : la lecture du numéro de la dernière version, toutes les trois heures environ et à l'ouverture du panneau (ce qui se coupe avec « Prévenir des mises à jour »), et le téléchargement quand tu cliques sur « Mettre à jour ». Le son, la luminosité de l'écran et celle du clavier ne demandent aucune autorisation. La vidéo demande l'accès Accessibilité, que le code utilise pour appuyer sur ← et → (ou sur les touches de morceau et d'onglet, si tu leur donnes un bord) et pour lire la barre de lecture de YouTube dans le navigateur au premier plan. Rien de ce qui est lu n'est enregistré ni envoyé sur Internet. Avec Lucarne, la valeur du réglage et la position dans la vidéo lui sont transmises par une annonce locale, que d'autres apps du Mac pourraient aussi entendre ; l'interrupteur « Dans l'encoche de Lucarne » la coupe. Seuls les réglages sont enregistrés.
 
 ## Limites
 

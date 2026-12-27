@@ -124,12 +124,12 @@ struct PanelView: View {
     }
 
     @ViewBuilder private var permission: some View {
-        if model.video && !model.canPressKeys {
+        if model.needsKeys && !model.canPressKeys {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 11) {
                     RowIcon(symbol: "lock.shield.fill", color: .orange)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Une autorisation pour la vidéo").font(.system(size: 13, weight: .semibold))
+                        Text("Une autorisation pour ces bords").font(.system(size: 13, weight: .semibold))
                         Text("Clique sur « Autoriser », puis active Rebord dans la liste. À refaire après chaque mise à jour.")
                             .font(.system(size: 11)).foregroundColor(.secondary)
                     }
@@ -150,7 +150,7 @@ struct PanelView: View {
 
     @ViewBuilder private var edges: some View {
         RowGroup("\(model.selectedEdge.title) : que fait-il ?") {
-            HStack(spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(EdgeAction.allCases, id: \.self) { action in actionCard(action) }
             }
             .padding(10)
@@ -212,8 +212,9 @@ struct PanelView: View {
 
     @ViewBuilder private var display: some View {
         RowGroup("Où s'affiche le réglage ?") {
-            HStack(spacing: 10) {
-                screenCard("En haut à droite", .topRight)
+            HStack(spacing: 8) {
+                screenCard("Côté doigt", .side)
+                screenCard("À droite", .topRight)
                 screenCard("En haut", .top)
                 screenCard("En bas", .bottom)
             }
@@ -221,7 +222,7 @@ struct PanelView: View {
             .opacity(model.showHUD ? 1 : 0.4)
             .disabled(!model.showHUD)
         }
-        RowGroup("La bulle") {
+        RowGroup("L'affichage") {
             SwitchRow(symbol: "eye.fill", color: .blue, title: "Afficher à l'écran",
                       note: "Sinon, un petit texte près de l'icône", isOn: $model.showHUD)
             SwitchRow(symbol: "menubar.rectangle", color: .indigo, title: "Dans l'encoche de Lucarne",
@@ -241,7 +242,7 @@ struct PanelView: View {
     /// Un petit écran, avec la bulle à sa place ; un clic l'y met et la montre pour de vrai.
     private func screenCard(_ name: String, _ position: HUDPosition) -> some View {
         let chosen = model.hudPosition == position
-        let corner: Alignment = position == .topRight ? .topTrailing : position == .top ? .top : .bottom
+        let corner: Alignment = position == .side ? .trailing : position == .topRight ? .topTrailing : position == .top ? .top : .bottom
         return Button {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { model.hudPosition = position }
             model.tryHUD()
@@ -252,12 +253,20 @@ struct PanelView: View {
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(height: 58)
                     .overlay(alignment: corner) {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white)
-                            .frame(width: 34, height: 11)
-                            .overlay(alignment: .leading) {
-                                Capsule().fill(Color.black.opacity(0.55)).frame(width: 18, height: 3).padding(.leading, 5)
-                            }
-                            .padding(7)
+                        if position == .side {
+                            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.45))
+                                .frame(width: 11, height: 34)
+                                .overlay(alignment: .bottom) { Color.white.frame(height: 21) }
+                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                .padding(.trailing, 6)
+                        } else {
+                            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white)
+                                .frame(width: 30, height: 11)
+                                .overlay(alignment: .leading) {
+                                    Capsule().fill(Color.black.opacity(0.55)).frame(width: 16, height: 3).padding(.leading, 5)
+                                }
+                                .padding(7)
+                        }
                     }
                     .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
                         .strokeBorder(Color.accentColor, lineWidth: chosen ? 2.5 : 0))

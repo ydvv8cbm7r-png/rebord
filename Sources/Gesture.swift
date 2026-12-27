@@ -112,6 +112,21 @@ struct EdgeGesture {
 }
 
 /// Transforme un déplacement continu en crans : un cran = une pression sur une flèche.
+/// Un seul changement par glissement, une fois le doigt assez loin : on ne saute pas trois morceaux d'un coup.
+struct OneShot {
+    private var moved: Float = 0
+    private var fired = false
+
+    /// 1 vers la droite ou le haut, -1 dans l'autre sens, 0 tant qu'il ne se passe rien.
+    mutating func add(_ delta: Float, reach: Float) -> Int {
+        guard !fired else { return 0 }
+        moved += delta
+        guard abs(moved) >= reach else { return 0 }
+        fired = true
+        return moved > 0 ? 1 : -1
+    }
+}
+
 struct StepCounter {
     private var rest: Float = 0
 
@@ -166,7 +181,7 @@ struct FineTouch {
 
 /// Ce que règle un bord du trackpad.
 enum EdgeAction: String, CaseIterable {
-    case volume, brightness, keyboard, video, none
+    case volume, brightness, keyboard, video, track, tabs, none
 
     static let usual: [TrackpadEdge: EdgeAction] = [.right: .volume, .left: .brightness, .top: .keyboard, .bottom: .video]
 

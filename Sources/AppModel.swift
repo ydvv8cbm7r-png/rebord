@@ -74,7 +74,7 @@ extension LevelKind {
 func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
 
 /// Emplacement de l'affichage à l'écran.
-enum HUDPosition: Int { case topRight, top, bottom }
+enum HUDPosition: Int { case topRight, top, bottom, side }
 
 /// Onglet affiché dans le panneau.
 enum PanelTab: Hashable { case controls, edges, display, general }
@@ -86,6 +86,8 @@ extension EdgeAction {
         case .brightness: return "Lumière"
         case .keyboard: return "Clavier"
         case .video: return "Vidéo"
+        case .track: return "Morceaux"
+        case .tabs: return "Onglets"
         case .none: return "Rien"
         }
     }
@@ -95,6 +97,8 @@ extension EdgeAction {
         case .brightness: return "sun.max.fill"
         case .keyboard: return "keyboard"
         case .video: return "goforward"
+        case .track: return "forward.end.fill"
+        case .tabs: return "square.on.square"
         case .none: return "nosign"
         }
     }
@@ -104,7 +108,7 @@ extension EdgeAction {
         case .volume: return .volume
         case .brightness: return .brightness
         case .keyboard: return .keyboard
-        case .video, .none: return nil
+        case .video, .track, .tabs, .none: return nil
         }
     }
 }
@@ -138,6 +142,8 @@ final class AppModel: ObservableObject {
     @Published var selectedEdge = TrackpadEdge.right
     /// Un bord au moins fait avancer la vidéo.
     var video: Bool { actions.values.contains(.video) }
+    /// Un bord au moins appuie sur des touches : macOS demande l'Accessibilité.
+    var needsKeys: Bool { actions.values.contains { [.video, .track, .tabs].contains($0) } }
     /// Variation du niveau pour une course complète du trackpad (1.25 = 125 %).
     @Published var sensitivity = 1.25 { didSet { defaults.set(sensitivity, forKey: "sensitivity") } }
     /// Largeur de la zone de départ, en part de la largeur du trackpad.

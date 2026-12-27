@@ -5,6 +5,7 @@ import SwiftUI
 enum HUDContent {
     case level(LevelKind, Double?)
     case video(jumps: Int, position: VideoPosition?)   // sauts < 0 : recul
+    case track(forward: Bool)
     case needsPermission
 }
 
@@ -32,6 +33,8 @@ struct HUDView: View {
             level(kind, value)
         case let .video(jumps, position):
             video(jumps, position)
+        case let .track(forward):
+            track(forward)
         case .needsPermission:
             permission
         }
@@ -92,11 +95,22 @@ struct HUDView: View {
         }
     }
 
+    private func track(_ forward: Bool) -> some View {
+        HStack(spacing: 12) {
+            GlassCircle(symbol: forward ? "forward.end.fill" : "backward.end.fill", size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(forward ? "Morceau suivant" : "Morceau précédent").font(.system(size: 13, weight: .semibold))
+                Text("Lève le doigt pour recommencer").font(.system(size: 11)).foregroundColor(.secondary)
+            }
+            Spacer()
+        }
+    }
+
     private var permission: some View {
         HStack(spacing: 12) {
             GlassCircle(symbol: "lock.shield", size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Vidéo à autoriser").font(.system(size: 13, weight: .semibold))
+                Text("Une autorisation manque").font(.system(size: 13, weight: .semibold))
                 Text("Clique sur l'icône Rebord")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
@@ -129,7 +143,19 @@ final class HUD: NSObject {
     private let pace = RateHold()
     private var target: NSPoint?
 
-    func show(_ content: HUDContent, at position: HUDPosition, stretch: Double = 0) {
+    /// `right` : la jauge du bord se pose à droite, sinon à gauche.
+    func show(_ content: HUDContent, at wanted: HUDPosition, stretch: Double = 0, right: Bool = true) {
+        var position = wanted
+        if wanted == .side {
+            if case let .level(kind, value?) = content {
+                if isVisible { dismiss() }
+                gauge.show(kind, value, stretch: stretch, right: right, on: builtInScreen())
+                hideLater()
+                return
+            }
+            position = .top       // ce qui n'est pas un niveau garde la bulle
+        }
+        gauge.hide(quick: true)
         model.content = content
         if model.stretch != stretch { model.stretch = stretch }
         let screen = builtInScreen()
@@ -149,6 +175,12 @@ final class HUD: NSObject {
         panel.orderFrontRegardless()
         isVisible = true
 
+        hideLater()
+    }
+
+    let gauge = EdgeGauge()
+
+    private func hideLater() {
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hide), object: nil)
         perform(#selector(hide), with: nil, afterDelay: 1.4, inModes: [.common])
     }
@@ -182,10 +214,12 @@ final class HUD: NSObject {
     /// Le doigt est levé : la barre étirée reprend sa forme.
     func relax() {
         if model.stretch != 0 { model.stretch = 0 }
+        gauge.relax()
     }
 
     /// Efface tout de suite la bulle : l'encoche de Lucarne affiche à sa place.
     func dismiss() {
+        gauge.hide(quick: true)
         guard isVisible else { return }
         isVisible = false
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hide), object: nil)
@@ -194,6 +228,8 @@ final class HUD: NSObject {
     }
 
     @objc private func hide() {
+        gauge.hide()
+        guard isVisible else { return }
         isVisible = false
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3

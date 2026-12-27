@@ -163,6 +163,8 @@ struct TrackpadArt: View {
         switch action(edge) {
         case .none: return "\(edge.title) : il ne fait rien. Clique dessus pour lui donner un rôle."
         case .video: return "\(edge.title) : glisse \(more) pour avancer la vidéo, \(less) pour reculer."
+        case .track: return "\(edge.title) : glisse \(more) pour le morceau suivant, \(less) pour le précédent."
+        case .tabs: return "\(edge.title) : glisse \(more) pour l'onglet suivant, \(less) pour le précédent."
         case .volume: return "\(edge.title) : glisse \(more) pour monter le son, \(less) pour le baisser."
         case .brightness: return "\(edge.title) : glisse \(more) pour éclairer l'écran, \(less) pour l'assombrir."
         case .keyboard: return "\(edge.title) : glisse \(more) pour éclairer le clavier, \(less) pour l'assombrir."

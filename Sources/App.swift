@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var readAgain = false
     private var testStep = 0
     private var pointer: CGPoint?      // position du curseur à maintenir
+    private var gaugeOK = false
+    private var once = OneShot()
+    private var side = TrackpadEdge.right  // le bord sous le doigt
     private var wrote = 0.0                // dernière écriture du réglage
     private var unwritten: LevelKind?      // une valeur attend d'être écrite
 
@@ -58,7 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         model.tryHUD = { [weak self] in
             guard let self = self else { return }
-            self.hud.show(.level(.volume, self.model.volume ?? 0.6), at: self.model.hudPosition)
+            self.hud.show(.level(.volume, self.model.volume ?? 0.6), at: self.model.hudPosition,
+                          right: self.model.actions[.left] != .volume)
         }
 
         model.redetect = { [weak self] in self?.restartTrackpad() }
@@ -258,7 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                            "slider.horizontal.3", "hand.draw.fill", "macwindow", "gearshape.fill", "doc.text", "arrow.down.circle",
                            "power", "lock.shield.fill", "arrow.left.and.right", "dial.medium.fill", "scope", "hand.tap.fill", "eye.fill",
                            "menubar.rectangle", "play.rectangle.fill", "clock.fill", "dock.rectangle",
-                           "rectangle.and.hand.point.up.left.fill", "speaker.wave.2.fill", "sun.max.fill", "nosign"]
+                           "forward.end.fill", "backward.end.fill", "square.on.square", "rectangle.and.hand.point.up.left.fill", "speaker.wave.2.fill", "sun.max.fill", "nosign"]
             let missing = symbols.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
             print("SONDE symboles absents : " + (missing.isEmpty ? "aucun" : missing.joined(separator: ", ")))
             AppModel.forgetAccessibility { code in print("SONDE effacement depuis l'app : code \(code)") }
@@ -321,6 +325,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case 20, 21, 22, 23: break
         case 24:
             checkDot("à jour", updater.available == nil)
+        case 25:
+            // La jauge du côté du doigt.
+            hud.show(.level(.volume, 0.35), at: .side, right: false)
+        case 26:
+            hud.show(.level(.volume, 0.62), at: .side, right: false)
+        case 27:
+            photograph("10-jauge-gauche")
+            gaugeOK = hud.gauge.isVisible && !hud.isVisible
+            hud.show(.level(.brightness, 1), at: .side, stretch: 0.8, right: true)
+        case 28:
+            photograph("11-jauge-droite")
+            hud.show(.track(forward: true), at: .side)
+        case 29:
+            photograph("12-morceau")
+            gaugeOK = gaugeOK && hud.isVisible && !hud.gauge.isVisible
+            print("SONDE jauge puis bulle : \(gaugeOK)")
+            if !gaugeOK { exit(1) }
+            model.actions[.top] = .track
+            model.selectedEdge = .top
+            model.tab = .edges
+            togglePanel()
+        case 30: break
+        case 31:
+            photograph("13-panneau-roles")
+            model.tab = .display
+        case 32: break
+        case 33:
+            photograph("14-panneau-jauge")
+            model.actions = EdgeAction.usual
         default: NSApp.terminate(nil); return
         }
         perform(#selector(selfTest), with: nil, afterDelay: 0.7)
@@ -424,8 +457,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         guard let move = update else { return }
         let action = model.actions[move.edge] ?? EdgeAction.none
+        side = move.edge
         if action == .video {
             scrub(move.delta)
+        } else if action == .track || action == .tabs {
+            jump(action, move.delta)
         } else if let kind = action.level {
             adjust(kind, move.delta)
         }
@@ -456,6 +492,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let value: Double? = ok ? Double(next) : nil
         model.record(kind, value)
         show(.level(kind, value), stretch: stop.stretch)
+    }
+
+    /// Un morceau par glissement ; les onglets défilent un par un tant que le doigt avance.
+    private func jump(_ action: EdgeAction, _ delta: Float) {
+        let count = action == .track ? once.add(delta, reach: 0.12) : steps.add(delta, step: 1 / 7)
+        guard count != 0 else { return }
+        guard AXIsProcessTrusted() else { show(.needsPermission); return }
+        if model.haptics { Tick.step() }
+        guard action == .track else { ArrowKeys.tab(forward: count > 0, times: abs(count)); return }
+        (count > 0 ? MediaKey.next : MediaKey.previous).press()
+        // Lucarne annonce déjà le titre et la pochette.
+        if !(model.useNotch && NotchLink.ready()) { show(.track(forward: count > 0)) }
     }
 
     /// Avancer ou reculer dans la vidéo.
@@ -512,6 +560,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         level = nil
         pointer = nil
         steps = StepCounter()
+        once = OneShot()
         if stop.over != 0 { hud.relax() }
         stop = EdgeStop()
         fine = FineTouch()
@@ -536,7 +585,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return
         }
         if model.showHUD {
-            hud.show(content, at: model.hudPosition, stretch: stretch)
+            hud.show(content, at: model.hudPosition, stretch: stretch, right: side != .left)
             return
         }
         // Sans affichage à l'écran, le niveau apparaît à côté de l'icône.
