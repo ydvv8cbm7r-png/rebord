@@ -167,7 +167,7 @@ final class HUD: NSObject {
             let origin: NSPoint
             switch position {
             case .topRight: origin = NSPoint(x: area.maxX - hudSize.width - 12, y: top)
-            case .top: origin = NSPoint(x: centered, y: top)
+            case .top, .side: origin = NSPoint(x: centered, y: top)
             case .bottom: origin = NSPoint(x: centered, y: area.minY + 90)
             }
             arrive(at: origin, from: position == .bottom ? -14 : 14, sliding: arriving)
