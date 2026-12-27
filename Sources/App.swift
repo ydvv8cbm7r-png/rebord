@@ -448,9 +448,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // La dernière valeur est écrite au plus tard quand le doigt se lève.
         let end = next <= 0 || next >= 1 || stop.stretch != 0
         guard end || now - wrote >= 1.0 / 60 else { unwritten = kind; return }
+        // Une valeur laissée en attente doit être écrite même si le doigt ne bouge plus.
+        let waiting = unwritten != nil
         wrote = now
         unwritten = nil
-        let ok = next == current && !end ? true : kind.write(next)
+        let ok = (next == current && !waiting) || kind.write(next)
         let value: Double? = ok ? Double(next) : nil
         model.record(kind, value)
         show(.level(kind, value), stretch: stop.stretch)
