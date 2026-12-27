@@ -217,6 +217,7 @@ final class AppModel: ObservableObject {
 
     /// Change le volume, la luminosité de l'écran ou celle du clavier.
     func setLevel(_ kind: LevelKind, to value: Double) {
+        Volume.forget()
         if kind.write(Float(value)) { record(kind, value) }
     }
 

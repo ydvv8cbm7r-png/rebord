@@ -29,6 +29,10 @@ enum Volume {
         return AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &value) == noErr ? value : nil
     }
 
+    private static var silenced: Bool?
+    /// Fin du glissement : le son a pu être coupé autrement entre-temps.
+    static func forget() { silenced = nil }
+
     static func set(_ newValue: Float) -> Bool {
         guard let id = output() else { return false }
         var addr = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
@@ -37,8 +41,12 @@ enum Volume {
         let ok = AudioObjectSetPropertyData(
             id, &addr, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr
         // Coupe le son à zéro, le rétablit au-dessus. Sans effet si l'appareil ne le gère pas.
+        // Une fois par glissement suffit, puis à chaque passage par zéro.
+        let silent = newValue <= 0
+        guard silenced != silent else { return ok }
+        silenced = silent
         var muteAddr = address(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput)
-        var mute: UInt32 = newValue <= 0 ? 1 : 0
+        var mute: UInt32 = silent ? 1 : 0
         _ = AudioObjectSetPropertyData(
             id, &muteAddr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &mute)
         return ok

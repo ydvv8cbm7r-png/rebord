@@ -36,6 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var readAgain = false
     private var testStep = 0
     private var pointer: CGPoint?      // position du curseur à maintenir
+    private var wrote = 0.0                // dernière écriture du réglage
+    private var unwritten: LevelKind?      // une valeur attend d'être écrite
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(model.showDock ? .regular : .accessory)
@@ -416,7 +418,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         // Maintient le curseur en place pendant le glissement.
         if pointer == nil { pointer = CGEvent(source: nil)?.location }
-        if let pointer = pointer { CGWarpMouseCursorPosition(pointer) }
+        // Seulement s'il a bougé : replacé à chaque mesure du trackpad, il réveillait les apps ouvertes pour rien.
+        if let pointer = pointer, let now = CGEvent(source: nil)?.location,
+           hypot(now.x - pointer.x, now.y - pointer.y) > 0.5 { CGWarpMouseCursorPosition(pointer) }
 
         guard let move = update else { return }
         let action = model.actions[move.edge] ?? EdgeAction.none
@@ -440,7 +444,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let (next, hit) = stop.apply(current, delta * Float(model.sensitivity) * gain)
         if hit && model.haptics { Tick.stop() }
         level = next
-        let ok = next == current || kind.write(next)
+        // Le trackpad mesure plus vite que l'écran n'affiche : une écriture par image suffit.
+        // La dernière valeur est écrite au plus tard quand le doigt se lève.
+        let end = next <= 0 || next >= 1 || stop.stretch != 0
+        guard end || now - wrote >= 1.0 / 60 else { unwritten = kind; return }
+        wrote = now
+        unwritten = nil
+        let ok = next == current && !end ? true : kind.write(next)
         let value: Double? = ok ? Double(next) : nil
         model.record(kind, value)
         show(.level(kind, value), stretch: stop.stretch)
@@ -492,6 +502,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func endSlide() {
+        if let kind = unwritten, let last = level {
+            unwritten = nil
+            if kind.write(last) { model.record(kind, Double(last)); show(.level(kind, Double(last))) }
+        }
+        Volume.forget()
         level = nil
         pointer = nil
         steps = StepCounter()
