@@ -66,8 +66,8 @@ final class Trackpad {
     }
 
     /// Essai : un doigt qui ne s'arrête pas, 125 mesures par seconde (les Mac de test n'ont pas de trackpad).
-    /// `place` donne sa position à chaque instant ; nil : il se lève.
-    static func rehearse(for seconds: Double, _ place: @escaping (Double) -> (x: Float, y: Float)?) {
+    /// `place` donne sa position à chaque instant ; à la fin, il se lève.
+    static func rehearse(for seconds: Double, _ place: @escaping (Double) -> (x: Float, y: Float)) {
         Thread.detachNewThread {
             let block = UnsafeMutableRawPointer.allocate(byteCount: 96, alignment: 16)
             defer { block.deallocate() }
@@ -76,16 +76,14 @@ final class Trackpad {
             block.storeBytes(of: 4, toByteOffset: 20, as: Int32.self)
             var time = 0.0
             while time < seconds {
-                if let spot = place(time) {
-                    block.storeBytes(of: spot.x, toByteOffset: 32, as: Float.self)
-                    block.storeBytes(of: spot.y, toByteOffset: 36, as: Float.self)
-                    _ = callback(nil, block, 1, time, 0)
-                } else {
-                    _ = callback(nil, nil, 0, time, 0)
-                }
+                let spot = place(time)
+                block.storeBytes(of: spot.x, toByteOffset: 32, as: Float.self)
+                block.storeBytes(of: spot.y, toByteOffset: 36, as: Float.self)
+                _ = callback(nil, block, 1, time, 0)
                 time += 0.008
                 usleep(8000)
             }
+            _ = callback(nil, nil, 0, time, 0)
         }
     }
 

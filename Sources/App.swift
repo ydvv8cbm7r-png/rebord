@@ -382,7 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             Trackpad.rehearse(for: 0.5) { (Float(0.3 + 0.8 * $0), 0.4) }
         case 35:
             checkPath("un doigt qui déplace la souris laisse l'app dormir", woken == 0 && !hud.isVisible, "\(woken) réveils")
-            Trackpad.rehearse(for: 1.1) { $0 < 1 ? (0.99, Float(0.2 + 0.5 * $0)) : nil }
+            Trackpad.rehearse(for: 1) { (0.99, Float(0.2 + 0.5 * $0)) }
         case 36:
             checkPath("un glissement sur le bord droit règle le volume", woken > 5 && hud.isVisible && side == .right, "\(woken) réveils")
         case 37: break
