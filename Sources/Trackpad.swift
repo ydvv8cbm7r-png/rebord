@@ -74,14 +74,15 @@ final class Trackpad {
             block.initializeMemory(as: UInt8.self, repeating: 0, count: 96)
             block.storeBytes(of: 1, toByteOffset: 16, as: Int32.self)
             block.storeBytes(of: 4, toByteOffset: 20, as: Int32.self)
+            let start = ProcessInfo.processInfo.systemUptime
             var time = 0.0
             while time < seconds {
                 let spot = place(time)
                 block.storeBytes(of: spot.x, toByteOffset: 32, as: Float.self)
                 block.storeBytes(of: spot.y, toByteOffset: 36, as: Float.self)
                 _ = callback(nil, block, 1, time, 0)
-                time += 0.008
                 usleep(8000)
+                time = ProcessInfo.processInfo.systemUptime - start
             }
             _ = callback(nil, nil, 0, time, 0)
         }
