@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var testStep = 0
     private var pointer: CGPoint?      // position du curseur à maintenir
     private var gaugeOK = false
+    private var woken = 0              // mesures du trackpad reçues, pour l'essai
     private var once = OneShot()
     private var side = TrackpadEdge.right  // le bord sous le doigt
     private var wrote = 0.0                // dernière écriture du réglage
@@ -373,9 +374,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case 33:
             photograph("14-panneau-jauge")
             model.actions = EdgeAction.usual
+            if drop.isShown { togglePanel() }
+        case 34:
+            // Du trackpad jusqu'à l'affichage, par le même chemin que les vraies mesures.
+            hud.dismiss()
+            woken = 0
+            Trackpad.rehearse(for: 0.5) { (Float(0.3 + 0.8 * $0), 0.4) }
+        case 35:
+            checkPath("un doigt qui déplace la souris laisse l'app dormir", woken == 0 && !hud.isVisible, "\(woken) réveils")
+            Trackpad.rehearse(for: 1.1) { $0 < 1 ? (0.99, Float(0.2 + 0.5 * $0)) : nil }
+        case 36:
+            checkPath("un glissement sur le bord droit règle le volume", woken > 5 && hud.isVisible && side == .right, "\(woken) réveils")
+        case 37: break
+        case 38:
+            checkPath("le doigt levé, c'est fini", pointer == nil && level == nil && unwritten == nil)
         default: NSApp.terminate(nil); return
         }
         perform(#selector(selfTest), with: nil, afterDelay: 0.7)
+    }
+
+    private func checkPath(_ what: String, _ passed: Bool, _ detail: String = "") {
+        print("SONDE \(what) : \(passed) \(detail)")
+        if !passed { exit(1) }
     }
 
     private func checkDot(_ what: String, _ ok: Bool) {
@@ -457,6 +477,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // MARK: Glissement
 
     private func handle(_ news: TouchNews) {
+        woken += 1
         mirror(news)
         guard let edge = news.edge else { endSlide(); return }
 
