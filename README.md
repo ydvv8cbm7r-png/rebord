@@ -42,6 +42,10 @@ Sur YouTube, l'affichage montre aussi la position et la durée de la vidéo. Reb
 
 macOS demande pour cela l'autorisation **Accessibilité** : bouton « Autoriser… » dans le panneau, puis active Rebord dans la liste. Après chaque mise à jour, il faut la redonner, car l'ancienne ne vaut plus : le script d'installation et le bouton « Autoriser… » l'effacent avant de la redemander.
 
+## Batterie
+
+Rebord dort tant qu'aucun doigt ne glisse depuis un bord du trackpad. Déplacer la souris, cliquer ou faire défiler une page ne le réveille pas : le tri se fait en amont, à l'arrivée des mesures. Le dessin du trackpad s'arrête dès que sa fenêtre passe derrière une autre app. Rien à régler.
+
 ## Installer
 
 Il faut macOS 13 ou plus récent et les outils Apple (`xcode-select --install`).
