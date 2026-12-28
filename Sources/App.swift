@@ -348,16 +348,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             hud.show(.level(.volume, 0.35), at: .side, right: false)
         case 26:
             hud.show(.level(.volume, 0.62), at: .side, right: false)
+            // Tout de suite : elle s'efface au bout de 1,4 s, et certains Mac de test sont lents.
+            gaugeOK = hud.gauge.isVisible && !hud.isVisible
         case 27:
             photograph("10-jauge-gauche")
-            gaugeOK = hud.gauge.isVisible && !hud.isVisible
             hud.show(.level(.brightness, 1), at: .side, stretch: 0.8, right: true)
         case 28:
             photograph("11-jauge-droite")
             hud.show(.track(forward: true), at: .side)
+            gaugeOK = gaugeOK && hud.isVisible && !hud.gauge.isVisible
         case 29:
             photograph("12-morceau")
-            gaugeOK = gaugeOK && hud.isVisible && !hud.gauge.isVisible
             print("SONDE jauge puis bulle : \(gaugeOK)")
             if !gaugeOK { exit(1) }
             model.actions[.top] = .track
