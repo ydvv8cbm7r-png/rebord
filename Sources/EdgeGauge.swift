@@ -57,7 +57,12 @@ final class EdgeGauge {
     func hide(quick: Bool = false) {
         guard isVisible else { return }
         isVisible = false
-        Self.moving(quick ? 0.01 : 0.28) {
+        Self.moving(quick ? 0.01 : 0.28, then: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self = self, !self.isVisible else { return }
+                self.panel.orderOut(nil)
+            }
+        }) {
             plate.opacity = 0
             plate.transform = CATransform3DMakeTranslation(right ? 40 : -40, 0, 0)
         }
@@ -70,8 +75,9 @@ final class EdgeGauge {
         CATransaction.commit()
     }
 
-    private static func moving(_ duration: Double, _ change: () -> Void) {
+    private static func moving(_ duration: Double, then done: (() -> Void)? = nil, _ change: () -> Void) {
         CATransaction.begin()
+        CATransaction.setCompletionBlock(done)
         CATransaction.setAnimationDuration(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.01 : duration)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1))
         change()

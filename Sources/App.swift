@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Combine
 import CoreServices
 import SwiftUI
 
@@ -23,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private lazy var drop = DropPanel(size: PanelView.size, PanelView(model: model, live: live, updater: updater))
     private var item: NSStatusItem!
     private var window: NSWindow?      // la fenêtre de l'app, créée à la première ouverture
-    private var gesture = EdgeGesture()
+    private var links: [AnyCancellable] = []
     private var level: Float?          // niveau suivi pendant le glissement
     private var steps = StepCounter()  // crans de la vidéo
     private var stop = EdgeStop()      // butées à 0 et 100 %
@@ -66,7 +67,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
 
         model.redetect = { [weak self] in self?.restartTrackpad() }
-        Trackpad.onFrame = { [weak self] fingers in self?.handle(fingers) }
+        Trackpad.onNews = { [weak self] news in self?.handle(news) }
+        // Le tri se fait sur le fil du trackpad : il lui faut les réglages.
+        links = [
+            model.$enabled.sink { on in Trackpad.tune { $0.active = on } },
+            model.$edgeWidth.sink { wide in Trackpad.tune { $0.gesture.edgeWidth = Float(wide) } },
+            model.$actions.sink { roles in
+                let useful = Set(roles.filter { $0.value != EdgeAction.none }.keys)
+                Trackpad.tune { $0.gesture.enabled = useful }
+            },
+            live.$panelOpen.sink { open in Trackpad.tune { $0.watched = open } },
+        ]
         restartTrackpad()
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(restartTrackpad),
@@ -78,6 +89,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             linkTest()
         } else if ProcessInfo.processInfo.environment["REBORD_PLEIN"] != nil {
             rehearseFullScreen()
+        } else if let scene = ProcessInfo.processInfo.environment["REBORD_ENERGIE"] {
+            // Le banc de mesure : ce que coûte un doigt qui déplace la souris.
+            if scene == "souris" { Trackpad.rehearse(for: 600) { (Float(0.5 + 0.3 * sin($0 * 3)), Float(0.5 + 0.3 * cos($0 * 2))) } }
         } else if ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil {
             // Le temps que macOS place l'icône dans la barre des menus.
             perform(#selector(selfTest), with: nil, afterDelay: 0.7)
@@ -174,7 +188,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.setFrameOrigin(NSPoint(x: window.frame.minX, y: lowest))
     }
 
-    func windowDidBecomeKey(_ notification: Notification) { model.refresh() }
+    func windowDidBecomeKey(_ notification: Notification) { model.refresh(); updateLive() }
+    func windowDidResignKey(_ notification: Notification) { updateLive() }
 
     func windowDidChangeOcclusionState(_ notification: Notification) { updateLive() }
 
@@ -184,9 +199,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         live.edge = nil
     }
 
-    /// Le dessin du trackpad ne s'anime que s'il est visible, pour ménager la batterie.
+    /// Le dessin du trackpad ne s'anime que si on le regarde : une fenêtre oubliée derrière une autre app
+    /// ferait travailler l'écran sans arrêt.
     private func updateLive() {
-        live.panelOpen = drop.isShown || window?.occlusionState.contains(.visible) == true
+        let testing = ProcessInfo.processInfo.environment["REBORD_SELFTEST"] != nil
+        let facing = window?.occlusionState.contains(.visible) == true && (window?.isKeyWindow == true || testing)
+        live.panelOpen = drop.isShown || facing
         if !live.panelOpen {
             live.finger = nil
             live.edge = nil
@@ -430,24 +448,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc private func restartTrackpad() {
-        gesture.reset()
+        Trackpad.tune { $0.gesture.reset() }
         endSlide()
         model.trackpadFound = trackpad.start()
     }
 
     // MARK: Glissement
 
-    private func handle(_ fingers: [Finger]) {
-        defer { mirror(fingers) }
-        guard model.enabled else {
-            gesture.reset()
-            endSlide()
-            return
-        }
-        gesture.edgeWidth = Float(model.edgeWidth)
-        gesture.enabled = Set(model.actions.filter { $0.value != EdgeAction.none }.keys)
-        let update = gesture.update(fingers)
-        guard gesture.isSliding else { endSlide(); return }
+    private func handle(_ news: TouchNews) {
+        mirror(news)
+        guard let edge = news.edge else { endSlide(); return }
 
         // Maintient le curseur en place pendant le glissement.
         if pointer == nil { pointer = CGEvent(source: nil)?.location }
@@ -455,15 +465,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let pointer = pointer, let now = CGEvent(source: nil)?.location,
            hypot(now.x - pointer.x, now.y - pointer.y) > 0.5 { CGWarpMouseCursorPosition(pointer) }
 
-        guard let move = update else { return }
-        let action = model.actions[move.edge] ?? EdgeAction.none
-        side = move.edge
+        guard let delta = news.delta else { return }
+        let action = model.actions[edge] ?? EdgeAction.none
+        side = edge
         if action == .video {
-            scrub(move.delta)
+            scrub(delta)
         } else if action == .track || action == .tabs {
-            jump(action, move.delta)
+            jump(action, delta)
         } else if let kind = action.level {
-            adjust(kind, move.delta)
+            adjust(kind, delta)
         }
     }
 
@@ -570,10 +580,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     /// Reproduit le doigt sur le dessin du panneau, s'il est ouvert.
-    private func mirror(_ fingers: [Finger]) {
+    private func mirror(_ news: TouchNews) {
         guard live.panelOpen else { return }
-        live.finger = fingers.first.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
-        live.edge = gesture.activeEdge
+        live.finger = news.finger.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+        live.edge = news.edge
     }
 
     private func show(_ content: HUDContent, stretch: Double = 0) {

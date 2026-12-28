@@ -62,6 +62,31 @@ check("coin du haut, mouvement horizontal : haut",
       play([f(0.98, 0.98), f(0.9, 0.98), f(0.8, 0.98)]).1 == .top)
 check("clavier désactivé : haut ignoré",
       play([f(0.3, 0.98), f(0.5, 0.98), f(0.7, 0.98)], top: false).1 == nil)
+
+// Le tri : l'app n'est réveillée que pour un vrai glissement sur un bord.
+func wakes(_ frames: [[Finger]], _ prepare: (inout TouchGate) -> Void = { _ in }) -> [TouchNews] {
+    var gate = TouchGate()
+    prepare(&gate)
+    return frames.compactMap { gate.read($0.first, count: $0.count) }
+}
+let mouse = (0..<200).map { f(0.5 + 0.3 * Float($0) / 200, 0.4) } + [[]]
+check("déplacer la souris ne réveille pas l'app", wakes(mouse).isEmpty)
+check("faire défiler à deux doigts non plus", wakes((0..<100).map { f(0.4, 0.4 + Float($0) / 300) + f(0.6, 0.4, id: 2) } + [[]]).isEmpty)
+check("la souris qui part d'un bord et s'en éloigne non plus", wakes([f(0.98, 0.5), f(0.9, 0.5), f(0.6, 0.5), f(0.3, 0.5), []]).isEmpty)
+check("un doigt posé sur un bord sans glisser non plus", wakes([f(0.98, 0.5), f(0.98, 0.505), f(0.98, 0.5), []]).isEmpty)
+let slide = wakes([f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.5), f(0.98, 0.6), [], [], []])
+check("un glissement passe, du départ au lever", slide.count == 4 && slide.map { $0.edge == .right } == [true, true, true, false])
+check("sans rien perdre du mouvement", abs(slide.compactMap(\.delta).reduce(0, +) - 0.3) < 0.001)
+check("un deuxième doigt termine le glissement", wakes([f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.4) + f(0.5, 0.5, id: 2), f(0.98, 0.5)]).map { $0.edge == nil } == [false, true])
+check("panneau ouvert, tout passe", wakes(mouse) { $0.watched = true }.count == mouse.count)
+check("en pause, rien ne passe", wakes([f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.5), []]) { $0.active = false }.isEmpty)
+check("un bord sans rôle ne réveille pas l'app", wakes([f(0.98, 0.2), f(0.98, 0.3), f(0.98, 0.5), []]) { $0.gesture.enabled = [.left] }.isEmpty)
+// Mis en pause en plein geste : le glissement se termine proprement.
+var paused = TouchGate()
+_ = paused.read(f(0.98, 0.2).first, count: 1); _ = paused.read(f(0.98, 0.3).first, count: 1)
+paused.active = false
+let closing = paused.read(f(0.98, 0.4).first, count: 1)
+check("mis en pause en plein geste, il se termine", closing != nil && closing?.edge == nil && paused.read(f(0.98, 0.5).first, count: 1) == nil)
 var counter = StepCounter()
 let first = counter.add(0.05, step: 0.1)
 let second = counter.add(0.07, step: 0.1)

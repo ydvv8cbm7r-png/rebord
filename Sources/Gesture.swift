@@ -43,8 +43,13 @@ struct EdgeGesture {
 
     /// Renvoie le déplacement le long du bord depuis l'image précédente, ou nil.
     mutating func update(_ fingers: [Finger]) -> (edge: TrackpadEdge, delta: Float)? {
-        guard let f = fingers.first else { state = .idle; return nil }
-        guard fingers.count == 1 else { state = .ignored; return nil }
+        update(fingers.first, count: fingers.count)
+    }
+
+    /// `count` : le nombre de doigts posés.
+    mutating func update(_ finger: Finger?, count: Int) -> (edge: TrackpadEdge, delta: Float)? {
+        guard let f = finger else { state = .idle; return nil }
+        guard count == 1 else { state = .ignored; return nil }
 
         switch state {
         case .idle:
@@ -108,6 +113,35 @@ struct EdgeGesture {
         case .bottom: return f.y <= barDrift
         case .top: return f.y >= 1 - barDrift
         }
+    }
+}
+
+/// Ce que l'app doit savoir d'une mesure du trackpad.
+struct TouchNews {
+    let finger: Finger?
+    let edge: TrackpadEdge?      // le bord sur lequel un doigt glisse
+    let delta: Float?            // de combien, depuis la mesure d'avant
+}
+
+/// Reconnaît les gestes là où les mesures arrivent : plus de cent par seconde, dès qu'un doigt touche le trackpad.
+/// Déplacer la souris ou faire défiler une page ne regarde pas l'app : elle continue de dormir.
+struct TouchGate {
+    var gesture = EdgeGesture()
+    /// Faux : Rebord est en pause.
+    var active = true
+    /// Le panneau est ouvert et dessine le doigt : il lui faut tout.
+    var watched = false
+    private var slid = false
+
+    /// nil : rien qui la concerne.
+    mutating func read(_ finger: Finger?, count: Int) -> TouchNews? {
+        if !active { gesture.reset() }
+        let move = active ? gesture.update(finger, count: count) : nil
+        let edge = gesture.activeEdge
+        defer { slid = edge != nil }
+        // La fin d'un glissement compte aussi : c'est là que la dernière valeur s'écrit.
+        guard edge != nil || slid || watched else { return nil }
+        return TouchNews(finger: finger, edge: edge, delta: move?.delta)
     }
 }
 

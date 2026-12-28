@@ -231,10 +231,16 @@ final class HUD: NSObject {
         gauge.hide()
         guard isVisible else { return }
         isVisible = false
-        NSAnimationContext.runAnimationGroup { context in
+        NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.3
             self.panel.animator().alphaValue = 0
-        }
+        }, completionHandler: { [weak self] in
+            // Même invisible, une fenêtre de verre posée sur l'écran a un coût : elle s'en va.
+            MainActor.assumeIsolated {
+                guard let self = self, !self.isVisible else { return }
+                self.panel.orderOut(nil)
+            }
+        })
     }
 
     private func makePanel() -> NSPanel {

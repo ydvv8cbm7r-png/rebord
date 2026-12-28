@@ -13,8 +13,26 @@ final class Trackpad {
     private typealias Stop = @convention(c) (UnsafeMutableRawPointer) -> Int32
     private typealias IsBuiltIn = @convention(c) (UnsafeMutableRawPointer) -> Bool
 
-    /// Appelé sur le thread principal à chaque image envoyée par le trackpad.
-    static var onFrame: (([Finger]) -> Void)?
+    /// Appelé sur le thread principal, seulement pour ce qui regarde l'app.
+    static var onNews: ((TouchNews) -> Void)?
+    /// Le tri, partagé avec le fil du trackpad.
+    private static var gate = TouchGate()
+    private static let lock = NSLock()
+
+    /// Les réglages dont dépend le tri.
+    static func tune(_ change: (inout TouchGate) -> Void) {
+        lock.lock()
+        change(&gate)
+        lock.unlock()
+    }
+
+    private static func read(_ finger: Finger?, _ count: Int) {
+        lock.lock()
+        let news = gate.read(finger, count: count)
+        lock.unlock()
+        guard let news = news else { return }
+        DispatchQueue.main.async { onNews?(news) }
+    }
 
     private let lib = dlopen(
         "/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_LAZY)
@@ -28,20 +46,47 @@ final class Trackpad {
 
     // Disposition d'un doigt en mémoire (96 octets), connue par rétro-ingénierie.
     private static let callback: FrameCallback = { _, data, count, _, _ in
-        var fingers: [Finger] = []
+        var first: Finger?, down = 0
         if let data = data {
             for i in 0..<max(0, Int(count)) {
                 let p = data + i * 96
                 let state = p.load(fromByteOffset: 20, as: Int32.self)
                 guard state == 3 || state == 4 else { continue } // 3 = se pose, 4 = posé
-                fingers.append(Finger(
-                    id: p.load(fromByteOffset: 16, as: Int32.self),
-                    x: p.load(fromByteOffset: 32, as: Float.self),
-                    y: p.load(fromByteOffset: 36, as: Float.self)))
+                down += 1
+                if first == nil {
+                    first = Finger(
+                        id: p.load(fromByteOffset: 16, as: Int32.self),
+                        x: p.load(fromByteOffset: 32, as: Float.self),
+                        y: p.load(fromByteOffset: 36, as: Float.self))
+                }
             }
         }
-        DispatchQueue.main.async { Trackpad.onFrame?(fingers) }
+        Trackpad.read(first, down)
         return 0
+    }
+
+    /// Essai : un doigt qui ne s'arrête pas, 125 mesures par seconde (les Mac de test n'ont pas de trackpad).
+    /// `place` donne sa position à chaque instant ; nil : il se lève.
+    static func rehearse(for seconds: Double, _ place: @escaping (Double) -> (x: Float, y: Float)?) {
+        Thread.detachNewThread {
+            let block = UnsafeMutableRawPointer.allocate(byteCount: 96, alignment: 16)
+            defer { block.deallocate() }
+            block.initializeMemory(as: UInt8.self, repeating: 0, count: 96)
+            block.storeBytes(of: 1, toByteOffset: 16, as: Int32.self)
+            block.storeBytes(of: 4, toByteOffset: 20, as: Int32.self)
+            var time = 0.0
+            while time < seconds {
+                if let spot = place(time) {
+                    block.storeBytes(of: spot.x, toByteOffset: 32, as: Float.self)
+                    block.storeBytes(of: spot.y, toByteOffset: 36, as: Float.self)
+                    _ = callback(nil, block, 1, time, 0)
+                } else {
+                    _ = callback(nil, nil, 0, time, 0)
+                }
+                time += 0.008
+                usleep(8000)
+            }
+        }
     }
 
     /// Renvoie false si aucun trackpad intégré n'est utilisable.
